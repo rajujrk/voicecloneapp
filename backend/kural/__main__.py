@@ -20,6 +20,11 @@ def main() -> None:
                                   logging.FileHandler(config.DATA_DIR / "kural.log", mode="w", encoding="utf-8")])
     logging.getLogger("httpx").setLevel(logging.WARNING)
 
+    config.port = args.port
+    port_file = config.ROOT / ".tools" / "port"  # tells the MCP bridge where to find the app
+    port_file.parent.mkdir(exist_ok=True)
+    port_file.write_text(str(args.port))
+
     import uvicorn
     from .api import app
     server = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=args.port, log_level="warning",

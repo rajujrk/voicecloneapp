@@ -1,7 +1,8 @@
-import { AudioLines, Captions, Clapperboard, House, Mic, Settings as Cog } from 'lucide-react'
+import { AudioLines, Bot, Captions, Clapperboard, House, Mic, Settings as Cog } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import Kolam from './components/Kolam'
 import { isActive, StoreProvider, useStore } from './lib/store'
+import Agents from './pages/Agents'
 import Dub from './pages/Dub'
 import Home from './pages/Home'
 import Settings from './pages/Settings'
@@ -15,6 +16,7 @@ const PAGES = [
   { path: 'speak', label: 'Speak', icon: AudioLines, view: Speak },
   { path: 'transcribe', label: 'Transcribe', icon: Captions, view: Transcribe },
   { path: 'dub', label: 'Dub', icon: Clapperboard, view: Dub },
+  { path: 'agents', label: 'Agents', icon: Bot, view: Agents },
   { path: 'settings', label: 'Settings', icon: Cog, view: Settings },
 ]
 const LOGO = { pitch: 128, bands: [1, 0.9, 0.9, 0.8, 0.7, 0.7, 0.6, 0.6, 0.4, 0.4, 0.3, 0.3] }

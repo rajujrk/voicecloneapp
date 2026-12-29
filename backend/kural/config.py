@@ -45,6 +45,8 @@ DIRS = {name: DATA_DIR / name for name in ("voices", "drafts", "speech", "transc
 for d in DIRS.values():
     d.mkdir(parents=True, exist_ok=True)
 
+port = 8765  # where the backend listens; set at start
+
 SR = 24000  # sample rate of every voice model we use
 
 LANGUAGES = {
@@ -57,4 +59,5 @@ DEFAULT_SETTINGS = {
     # "auto" picks what fits this computer's memory, see hardware.py
     "stt_model": "auto",             # auto | small | medium | large-v3-turbo | large-v3
     "english_quality": "auto",       # auto | best (Turbo) | fast (Nano)
+    "agents_enabled": False,         # AI agents may connect with an API key
 }

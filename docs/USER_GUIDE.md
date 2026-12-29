@@ -69,7 +69,11 @@ Leave **Keep music and background sound** on when there is music or noise behind
 
 Press **Make the first take**, then compare it with the original. Each retake is added next to the earlier ones. With a script, **Retake line** speaks a single line again and keeps the rest. When you are happy, use **Export video** or **Export MP3**.
 
-## 5. Settings
+## 5. Agents
+
+Let AI agents use your cloned voices. See [AI agents](AGENTS.md).
+
+## 6. Settings
 
 - **English voice** and **Transcription:** *Automatic* picks what suits your computer's memory and shows what it picked. Choose one yourself to override it.
 - **Run the models on:** leave it on the fastest available, unless speech sounds garbled.

@@ -23,3 +23,6 @@ The log is `kural.log` in the data folder (Settings shows where). It is replaced
 | Mac: "Kural.command cannot be opened" | Right-click it and choose Open. |
 | Windows: a file name is too long | Clone into a short path such as `C:\Kural`. |
 | Linux: the window does not open and mentions the sandbox | Start Kural from a terminal, so it can ask for your password. |
+| An agent does not see Kural | Kural must be open, with *Allow agents to connect* turned on. After changing an agent's settings file, quit the agent completely and open it again. |
+| An agent says the key is missing, wrong or deleted | Make a new key on the Agents page and copy the steps again. |
+| Mac: the Claude app cannot start Kural's server | If the project is on an external disk, allow Claude under System Settings, Privacy & Security, Files and Folders. If you moved the project folder, copy the steps again. |

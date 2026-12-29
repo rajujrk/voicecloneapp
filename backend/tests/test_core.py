@@ -121,3 +121,19 @@ def test_more_memory_keeps_more_models():
 
 def test_busy_computer_unloads_even_when_memory_is_large():
     assert hardware.to_unload(["turbo", "vc"], "mtl", hardware.budget(64), 2) == ["turbo"]
+
+
+def test_result_links_cannot_be_changed():
+    from kural import agents
+    good = agents._sign("speech", "a", 100)
+    assert good == agents._sign("speech", "a", 100)
+    assert len({good, agents._sign("take", "a", 100), agents._sign("speech", "b", 100), agents._sign("speech", "a", 101)}) == 4
+
+
+def test_agent_tools():
+    import asyncio
+
+    import kural_mcp
+    tools = asyncio.run(kural_mcp.build(lambda: "", lambda ctx: "").list_tools())
+    assert {t.name for t in tools} == {"list_voices", "speak", "transcribe", "dub", "check_job"}
+    assert all(t.description for t in tools)

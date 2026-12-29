@@ -8,6 +8,9 @@ platformdirs>=4
 psutil>=5.9
 imageio-ffmpeg>=0.5
 soundfile>=0.12
+# --- AI agents ---
+mcp==2.4.1
+httpx>=0.28
 # --- speech to text ---
 faster-whisper>=1.1
 zhconv>=1.4

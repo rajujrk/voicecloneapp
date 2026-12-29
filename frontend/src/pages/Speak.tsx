@@ -137,7 +137,7 @@ export default function Speak({ arg }: { arg: string | null }) {
                 <a className="button small" href={`/api/speech/${g.id}/audio?download=true`} download><Download size={16} /> Export MP3</a>
                 <button type="button" className="quiet" onClick={() => { setText(g.text); setLanguage(g.language); area.current?.scrollIntoView({ block: 'center' }) }}>Use this text again</button>
                 <DeleteButton what="this speech" onDelete={() => attempt(async () => { await api.del(`/speech/${g.id}`); await load() })} />
-                <span className="meta">{g.voice_name}, <span className="num">{clock(g.duration)}</span>, {when(g.created_at)}</span>
+                <span className="meta">{g.voice_name}, <span className="num">{clock(g.duration)}</span>, {when(g.created_at)}{g.settings.agent && `, made by ${g.settings.agent}`}</span>
               </div>
             </li>
           ))}

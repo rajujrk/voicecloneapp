@@ -1,6 +1,6 @@
 # Kural
 
-Clone your voice, make it speak, transcribe recordings and dub videos. Everything runs on your own computer. There is no account, and nothing is uploaded.
+Clone your voice, make it speak, transcribe recordings and dub videos. Everything runs on your own computer. There is no account, and nothing is uploaded unless you connect an AI agent.
 
 *Kural (குரல்) is Tamil for "voice".* Each voice you clone is drawn as a kolam made from how it sounds.
 
@@ -30,12 +30,14 @@ The first start downloads everything Kural needs, then opens the app by itself. 
 | Voices | Read a text aloud for 30 to 60 seconds, or upload a recording. Listen, retake, then save under a name. |
 | Speak | Type text, pick a cloned voice, add expression tags by hand or with AI, export MP3. |
 | Transcribe | Audio or video to text in English, French, German, Italian, Korean, Tamil and Chinese. Edit it, then export text, SRT or VTT. |
+| Agents | Let Claude, ChatGPT, Antigravity, Codex, Cursor and others use your voices through MCP, with API keys you control. |
 | Dub | Replace the voice in a video or audio file. Compare takes, retake one line or all of it, export MP4 or MP3. |
 
 ## Documents
 
 - [Installation](docs/INSTALL.md): requirements, setup, using your own PostgreSQL, backup, removal
 - [User guide](docs/USER_GUIDE.md): every screen, the expression tags, tips for a closer match
+- [AI agents](docs/AGENTS.md): connect Claude, ChatGPT, Antigravity and others
 - [Architecture](docs/ARCHITECTURE.md): how it is built, the models, the database, the API
 - [Troubleshooting](docs/TROUBLESHOOTING.md)
 

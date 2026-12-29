@@ -60,7 +60,8 @@ def speech(job: Job) -> dict:
     media.write_mp3(path, x)
     db.insert("generations", id=gen_id, voice_id=voice["id"], voice_name=voice["name"], text=p["text"],
               language=p["language"], audio_path=str(path), duration=len(x) / SR,
-              settings={"seed": seed, "speed": p.get("speed", 1.0), "quality": p.get("quality")})
+              settings={"seed": seed, "speed": p.get("speed", 1.0), "quality": p.get("quality"),
+                        "agent": p.get("agent")})
     return {"generation_id": gen_id}
 
 
@@ -140,7 +141,7 @@ def dub_take(job: Job) -> dict:
         "SELECT %s, %s, coalesce(max(number), 0) + 1, %s, %s, %s, %s, %s, %s FROM dub_takes WHERE dub_id = %s",
         take_id, d["id"], voice["id"], voice["name"],
         {"mode": p["mode"], "keep_background": p["keep_background"], "language": p.get("language"),
-         "quality": p.get("quality"), "seed": seed},
+         "quality": p.get("quality"), "seed": seed, "agent": p.get("agent")},
         p.get("segments"), str(mp3), str(output), d["id"])
     return {"dub_id": str(d["id"]), "take_id": take_id}
 

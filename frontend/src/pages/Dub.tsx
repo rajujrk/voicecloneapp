@@ -123,7 +123,7 @@ function Studio({ id }: { id: string }) {
         <div className="take-strip" role="group" aria-label="Takes">
           {d.takes.map((t) => (
             <button key={t.id} aria-pressed={t.id === take?.id} onClick={() => setTakeId(t.id)}>
-              <strong>Take {t.number}</strong><span>{t.voice_name}, {when(t.created_at)}</span>
+              <strong>Take {t.number}</strong><span>{t.voice_name}, {when(t.created_at)}{t.settings.agent && `, made by ${t.settings.agent}`}</span>
             </button>
           ))}
           {take && <DeleteButton key={take.id} what={`take ${take.number}`} onDelete={() => attempt(async () => { await api.del(`/takes/${take.id}`); await load() })} />}

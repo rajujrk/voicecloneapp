@@ -8,11 +8,14 @@ from pathlib import Path
 from typing import Literal
 
 from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
+from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from . import config, db, hardware, jobs, media, stt, synth, tags, tasks, voices  # noqa: F401 (tasks registers jobs)
+import kural_mcp
+
+from . import agents, config, db, hardware, jobs, media, stt, synth, tags, tasks, voices  # noqa: F401 (tasks registers jobs)
 from .config import DIRS, LANGUAGES
 from .scripts import SCRIPTS
 
@@ -26,9 +29,15 @@ async def lifespan(_: FastAPI):
     shutil.rmtree(DIRS["drafts"], ignore_errors=True)
     DIRS["drafts"].mkdir()
     jobs.start()
-    yield
+    async with mcp.session_manager.run():
+        yield
     db.stop()
 
+
+# Tools call back into this same backend, with the key the agent sent
+mcp = kural_mcp.build(lambda: f"http://127.0.0.1:{config.port}",
+                      lambda ctx: (ctx.headers or {}).get("authorization", "").partition(" ")[2])
+mcp_app = mcp.streamable_http_app(stateless_http=True)
 
 app = FastAPI(title="Kural", version="1.0.0", lifespan=lifespan, docs_url="/api/docs", openapi_url="/api/openapi.json")
 
@@ -44,6 +53,11 @@ async def only_this_computer(request: Request, call_next):
         return JSONResponse({"detail": "Not allowed"}, 403)
     if config.TOKEN and request.url.path.startswith("/api") and request.headers.get("x-kural-token") != config.TOKEN:
         return JSONResponse({"detail": "Not allowed"}, 401)
+    if request.url.path.rstrip("/") == "/mcp":
+        try:
+            await run_in_threadpool(agents.authenticate, request)
+        except HTTPException as e:
+            return JSONResponse({"detail": e.detail}, e.status_code)
     return await call_next(request)
 
 
@@ -469,6 +483,10 @@ def delete_dub(id: uuid.UUID):
     db.query("DELETE FROM dubs WHERE id = %s", id)
     shutil.rmtree(DIRS["dubs"] / str(id), ignore_errors=True)
     return {"ok": True}
+
+
+app.include_router(agents.router)
+app.router.routes.extend(mcp_app.routes)
 
 
 @app.api_route("/api/{path:path}", methods=["GET", "POST", "PUT", "PATCH", "DELETE"], include_in_schema=False)

@@ -45,7 +45,7 @@ export default function Settings() {
       </div>
       <section>
         <h2>Where your data is</h2>
-        <p>Recordings, voices and exports never leave this computer. Kural only uses the internet to download each model once.</p>
+        <p>Recordings, voices and exports never leave this computer, unless you let an agent use them on the Agents page. Kural only uses the internet to download each model once.</p>
         <dl><dt>Files</dt><dd>{info.data_dir}</dd><dt>Database</dt><dd>{info.database}</dd></dl>
       </section>
     </>

@@ -10,12 +10,12 @@ export type Check = {
   issues: string[]; signature: Signature
 }
 export type Segment = { start: number; end: number; text: string }
-export type Speech = { id: string; voice_name: string; text: string; language: Lang; duration: number; created_at: string }
+export type Speech = { id: string; settings: { agent?: string | null }; voice_name: string; text: string; language: Lang; duration: number; created_at: string }
 export type TranscriptRow = { id: string; filename: string; kind: 'audio' | 'video'; language: Lang; duration: number; created_at: string }
 export type Transcript = TranscriptRow & { segments: Segment[]; model: string }
 export type Take = {
   id: string; number: number; voice_id: string | null; voice_name: string; segments: Segment[] | null; created_at: string
-  settings: { mode: 'performance' | 'script'; keep_background: boolean; language: Lang }
+  settings: { agent?: string | null; mode: 'performance' | 'script'; keep_background: boolean; language: Lang }
 }
 export type DubRow = { id: string; filename: string; kind: 'audio' | 'video'; duration: number; takes: number; created_at: string }
 export type Dub = Omit<DubRow, 'takes'> & { language: Lang; segments: Segment[] | null; takes: Take[] }

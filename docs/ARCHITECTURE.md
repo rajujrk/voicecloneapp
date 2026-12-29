@@ -24,6 +24,7 @@ Electron starts the backend, waits for `/api/health`, then loads the UI from it.
 | `backend/kural/engine.py` | Loads and unloads models, voice cloning and conversion |
 | `backend/kural/synth.py`, `tags.py`, `tamil.py` | Long text, expression tags, Tamil numbers |
 | `backend/kural/stt.py`, `dub.py`, `voices.py`, `media.py` | Transcription, dubbing, recording checks, ffmpeg |
+| `backend/kural/agents.py`, `backend/kural_mcp.py` | API keys and what agents may do; the MCP server and its bridge |
 | `backend/kural/migrations` | Database schema, applied in name order at start |
 | `kural.sh`, `Kural.command`, `Kural.bat`, `scripts/bootstrap.ps1` | Fetch Node.js, then hand over to `start.mjs` |
 | `scripts/start.mjs`, `setup.mjs`, `lib.mjs` | Install what is missing or changed, download models, open the window |
@@ -49,7 +50,7 @@ Chatterbox is installed from one fixed commit, listed in `requirements-engine.tx
 
 ## Database
 
-`voices`, `generations`, `transcripts`, `dubs`, `dub_takes`, `jobs`, `settings`. Audio and video stay in files; the database holds their paths. Deleting a voice keeps the speech and dubs made with it. To change the schema, add `002_something.sql` to `migrations`.
+`voices`, `generations`, `transcripts`, `dubs`, `dub_takes`, `jobs`, `settings`, `api_keys`. Audio and video stay in files; the database holds their paths. Deleting a voice keeps the speech and dubs made with it. To change the schema, add `002_something.sql` to `migrations`.
 
 ## API
 
@@ -72,7 +73,7 @@ While Kural runs from `scripts/dev.mjs`, interactive documentation is at `http:/
 
 ## Security
 
-The backend listens on 127.0.0.1 only. It rejects foreign `Host` and `Origin` headers, and when started by Electron it needs a key that is new for every launch, so web pages and other programs cannot use it. The window is sandboxed, may use the microphone but not the camera, and cannot leave the app.
+The backend listens on 127.0.0.1 only. It rejects foreign `Host` and `Origin` headers, and when started by Electron it needs a key that is new for every launch, so web pages and other programs cannot use it. The exceptions are `/mcp` and `/agent`, which are off until you turn them on and need an API key, see [AI agents](AGENTS.md). The window is sandboxed, may use the microphone but not the camera, and cannot leave the app.
 
 ## Installing itself
 
