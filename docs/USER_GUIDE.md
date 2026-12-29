@@ -1,0 +1,76 @@
+# User guide
+
+## 1. Add a voice
+
+![Recording a voice](images/record.png)
+
+1. Open **Voices**, then **Add a voice**.
+2. Choose **Read aloud** and pick your **Microphone** from the list. Say something: the bar and the kolam should move. Then pick the language you will read in, and press **Start recording**. Read the text on screen. You can finish after 30 seconds, and it stops by itself at 60.
+   Or choose **Upload a recording** and pick any audio or video file with one person speaking.
+3. Kural checks the length, background noise and loudness, and tells you what to improve.
+4. Listen to it. Choose **Retake** as often as you like.
+5. Give it a name, confirm that you may use the voice, and press **Save voice**.
+
+The voice is ready at once. A short sample is then made in the background, along with a score for how closely it matches your recording.
+
+Kural remembers the microphone you chose. If it is unplugged next time, the system default is used instead.
+
+**For a closer match**
+- Use a quiet room with soft furniture, and stay a hand's width or two from the microphone.
+- Speak the way you want the voice to sound. A lively reading gives a lively voice.
+- Record in the language you will use most.
+
+Kural does not spend hours training. It copies the voice directly from the recording, so the quality of those 30 to 60 seconds matters more than anything else.
+
+## 2. Speak
+
+![Writing speech with tags](images/speak.png)
+
+Pick a voice, choose the language, write your text, and press **Generate speech**. Every version is kept in the list below, so you can compare them. **Export MP3** saves one.
+
+Pressing Generate again with the same text gives a slightly different reading. That is how you retake.
+
+### Expression tags
+
+| Tags | What they do | Languages |
+|---|---|---|
+| `[laugh]` `[chuckle]` `[sigh]` `[gasp]` `[cough]` `[groan]` `[sniff]` `[shush]` `[clear throat]` | Make that sound, at that point | English |
+| `[happy]` `[surprised]` `[angry]` `[fear]` `[crying]` `[whispering]` `[sarcastic]` `[dramatic]` `[narration]` `[advertisement]` | Colour everything after the tag, until another mood, `[neutral]`, or the end of the paragraph | All except Tamil |
+| `[pause]` `[pause 1.5]` | Silence, in seconds, up to 10 | All |
+
+**By hand:** put the cursor where you want the tag and select it from the bar, or type it.
+
+**With AI:** press **Suggest tags with AI**. A model on your computer reads each sentence and adds a tag where the emotion is clear. *How many* controls how sure it has to be. Sentences you tagged yourself are left alone, and **Undo tags** takes it back. Tick **Always do this when I generate** to make it automatic.
+
+Tags guide the voice rather than command it. If one is ignored, generate again, or use the **Best** quality.
+
+### Languages
+
+English sounds most natural. French, German, Italian, Korean and Chinese use a second model. Tamil works in two steps, a Tamil speech model followed by conversion to your voice, so it is clear but flatter. In Tamil, numbers are read out, but English letters are skipped: write *Cloud* as *கிளவுட்*.
+
+## 3. Transcribe
+
+Choose the language that is spoken, then choose or drop an audio or video file. When it is done:
+
+- Select a time to hear that line.
+- Edit any line. Changes are saved when you leave it.
+- Copy the text, or export it as plain text, SRT or VTT subtitles.
+
+## 4. Dub
+
+![Dubbing a video](images/dub.png)
+
+Choose a video or audio file, then a voice, then how to dub:
+
+- **Keep the performance.** The same words, timing and emotion, in the cloned voice. This works for any language and is the best first choice. If several people speak, they all get the same voice.
+- **Speak from a script.** Press **Write the script** to get the lines with their times. Edit them, or replace them with a translation and set *Language to speak*. The voice then reads each line in its place, slightly faster if it needs to fit. Kural does not translate for you.
+
+Leave **Keep music and background sound** on when there is music or noise behind the voice.
+
+Press **Make the first take**, then compare it with the original. Each retake is added next to the earlier ones. With a script, **Retake line** speaks a single line again and keeps the rest. When you are happy, use **Export video** or **Export MP3**.
+
+## 5. Settings
+
+- **English voice:** *Best* or *Fast*.
+- **Transcription:** which model to use. The most accurate one is the default.
+- **Run the models on:** leave it on the fastest available, unless speech sounds garbled.

@@ -1,0 +1,11 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Kural</title>
+<style>
+  body { margin: 0; height: 100vh; display: grid; place-content: center; justify-items: center; gap: 28px; background: #0a3540; color: #dfeceb; font: 16px system-ui, sans-serif }
+  path { fill: none; stroke: #fff; stroke-width: 2.4; stroke-linecap: round; stroke-dasharray: 1; animation: draw 2.4s ease-in-out infinite alternate }
+  @keyframes draw { from { stroke-dashoffset: 1 } to { stroke-dashoffset: 0 } }
+  @media (prefers-reduced-motion: reduce) { path { animation: none } }
+</style>
+<svg width="120" height="120" viewBox="-50 -50 100 100"><path pathLength="1" d="M0 0C-34-14-34-44 0-44S34-14 0 0 14 34 44 0 14-34 0 0-14 34 0 44 34 14 0 0-14-34-44 0-14 34 0 0"/></svg>
+<div>Starting Kural</div>

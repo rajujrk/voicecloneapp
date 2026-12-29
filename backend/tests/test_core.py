@@ -1,0 +1,98 @@
+"""Fast checks that need no models: python -m pytest"""
+from types import SimpleNamespace
+
+import numpy as np
+import pytest
+
+from kural import dub, media, stt, synth, tags, tamil
+
+
+def spoken(text, lang="en", limit=260):
+    return [(c.text, c.mood) for c in tags.parse(text, lang, limit) if c.text]
+
+
+def test_mood_lasts_until_neutral_or_new_paragraph():
+    assert spoken("[happy] One. Two. [neutral] Three.\n[angry] Four.\nFive.") == [
+        ("One. Two.", "happy"), ("Three.", None), ("Four.", "angry"), ("Five.", None)]
+
+
+def test_sounds_are_kept_for_english_and_dropped_elsewhere():
+    assert spoken("Well [laugh] yes.") == [("Well [laugh] yes.", None)]
+    assert spoken("Bon [laugh] oui.", "fr") == [("Bon  oui.", None)]
+
+
+def test_pause_sets_silence():
+    chunks = tags.parse("One.[pause 2] Two.", "en", 260)
+    assert chunks[0].pause == 2 and len(chunks) == 2
+
+
+def test_long_text_is_split_without_losing_words():
+    text = "A fairly long sentence, with a comma or two, that keeps on going for a while. " * 12
+    chunks = tags.parse(text, "en", 100)
+    assert all(len(c.text) <= 100 for c in chunks)
+    assert " ".join(c.text for c in chunks).split() == text.split()
+
+
+def test_chinese_without_spaces_is_split():
+    text = "今天天气很好" * 60
+    chunks = tags.parse(text, "zh", 100)
+    assert "".join(c.text for c in chunks) == text and max(len(c.text) for c in chunks) <= 100
+
+
+def test_decimals_do_not_end_a_sentence():
+    assert tags.sentences("It is 3.5 km. Go.") == ["It is 3.5 km.", " Go."]
+
+
+def test_suggestions_keep_paragraphs_and_manual_tags():
+    sents = tags.sentences("We won! Fine.\n\n[sigh] Oh no. Ha!")
+    scores = [{"joy": .9}, {}, {"anger": .9}, {"amusement": .7}]
+    assert tags.place(sents, scores, "en", .5) == "[happy] We won! [neutral] Fine.\n\n[sigh] Oh no. [chuckle] Ha!"
+
+
+def test_warnings():
+    assert any("yodel" in w for w in synth.warnings_for("Hi [yodel]", "en"))
+    assert any("Tamil script" in w for w in synth.warnings_for("வணக்கம் Cloud", "ta"))
+    assert synth.warnings_for("[happy] Hi [pause 1]", "en") == []
+
+
+@pytest.mark.parametrize("n,words", [(0, "பூஜ்யம்"), (15, "பதினைந்து"), (25, "இருபத்தி ஐந்து"), (100, "நூறு"),
+                                     (2026, "இரண்டு ஆயிரத்தி இருபத்தி ஆறு"), (100000, "ஒரு லட்சம்")])
+def test_tamil_numbers(n, words):
+    assert tamil.number(n) == words
+
+
+def test_every_tamil_number_can_be_spelled():
+    for n in [*range(2000), 99_999, 123_456, 98_765_432]:
+        assert tamil.number(n)
+
+
+def test_lines_break_at_sentences_and_pauses():
+    def w(word, a, b):
+        return SimpleNamespace(word=word, start=a, end=b)
+    lines = stt.split_lines([w(" Hello", 0, .6), w(" there.", .6, 1.2), w(" How", 1.3, 1.5), w(" are", 1.5, 1.7), w(" you", 3, 3.3)])
+    assert [x["text"] for x in lines] == ["Hello there.", "How are", "you"]
+
+
+def test_subtitles():
+    seg = [{"start": 3661.5, "end": 3662, "text": "Hi"}]
+    assert stt.export(seg, "srt") == "1\n01:01:01,500 --> 01:01:02,000\nHi\n"
+    assert stt.export(seg, "vtt").startswith("WEBVTT\n\n01:01:01.500")
+
+
+def test_dub_pieces_stay_short_and_in_place():
+    out = dub.pieces([(0, 2), (2.3, 5), (9, 50)])
+    assert out[0] == (0, 5) and all(b - a <= dub.MAX_PIECE for a, b in out) and out[-1][1] == 50
+
+
+def test_audio_round_trip(tmp_path):
+    x = (0.3 * np.sin(np.arange(24000) * 0.05)).astype(np.float32)
+    media.write_mp3(tmp_path / "a.mp3", x)
+    info = media.probe(tmp_path / "a.mp3")
+    assert info["kind"] == "audio" and abs(info["duration"] - 1) < 0.1
+    assert abs(len(media.tempo(x, 1.25)) / 24000 - 0.8) < 0.05
+
+
+def test_not_media(tmp_path):
+    (tmp_path / "x.mp3").write_text("hello")
+    with pytest.raises(media.MediaError):
+        media.probe(tmp_path / "x.mp3")

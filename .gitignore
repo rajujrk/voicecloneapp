@@ -1,0 +1,13 @@
+# Downloaded or built by the launcher
+.tools/
+.venv/
+node_modules/
+dist/
+# Local
+.env
+__pycache__/
+.pytest_cache/
+.DS_Store
+.idea/
+.vscode/
+.github/modernize/

@@ -1,0 +1,25 @@
+# Troubleshooting
+
+The log is `kural.log` in the data folder (Settings shows where). It is replaced at every start.
+
+| Problem | What to do |
+|---|---|
+| The first start stops | Usually the connection. Start Kural again; it continues where it stopped. |
+| It keeps stopping at the same place | Delete `.tools` and `backend/.venv` in the project folder and start again. Your voices are not in there. |
+| "The download is damaged" | Something on the network changed the file. Try again, or use another network. |
+| The first result takes very long | A model that was not part of the first download is being fetched, 0.1 to 3 GB each. This happens once. |
+| "A speech model could not be downloaded" | Check the connection, and that huggingface.co is not blocked. |
+| Kural cannot use the microphone (Mac) | System Settings, Privacy & Security, Microphone: turn it on for Terminal or Electron, then restart Kural. |
+| Kural cannot use the microphone (Windows) | Settings, Privacy & security, Microphone: allow desktop apps. |
+| The level bar does not move | Choose another microphone from the list. *System default* follows your system sound settings. On a Mac, a silent bar can also mean that access was refused; see above. |
+| Speech sounds garbled or is only noise | Settings: run the models on *The processor only*. |
+| Speech is slow | Set the English voice to *Fast*. On a PC with an NVIDIA card, install the driver, delete `backend/.venv`, and start Kural again. |
+| The voice does not sound like you | Record again in a quieter room, for the full 60 seconds, in the language you will use. |
+| "The computer ran out of memory", or the backend stops | Close other apps, set the English voice to *Fast* and transcription to *Small*. |
+| Words are missing in Tamil | Write English words in Tamil script. |
+| The original video does not play in the preview | Some formats (AVI, some MKV) cannot be previewed. Dubbing still works, and the dub always plays. |
+| The transcript is wrong or empty | Check that *Language spoken* is right. Mixed languages in one file are not handled well. |
+| The database does not start | Make sure no other Kural is running, then restart the computer. If you use `DATABASE_URL`, check that the server is running. |
+| Mac: "Kural.command cannot be opened" | Right-click it and choose Open. |
+| Windows: a file name is too long | Clone into a short path such as `C:\Kural`. |
+| Linux: the window does not open and mentions the sandbox | Start Kural from a terminal, so it can ask for your password. |
