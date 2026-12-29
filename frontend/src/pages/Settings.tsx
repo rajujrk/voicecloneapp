@@ -5,11 +5,14 @@ import { useStore } from '../lib/store'
 
 const DEVICE: Record<string, string> = { cpu: 'the processor (CPU)', mps: 'the Apple graphics chip', cuda: 'the NVIDIA graphics card' }
 
+const STT: Record<string, string> = { 'large-v3': 'Most accurate', 'large-v3-turbo': 'Fast and accurate', medium: 'Medium', small: 'Small' }
+
 export default function Settings() {
   const { info, setInfo } = useStore()
   const { error, attempt } = useError()
   const [saved, setSaved] = useState(false)
   const s = info.settings
+  const chosen = info.chosen
   const change = (v: Partial<Values>) => attempt(async () => {
     await api.put('/settings', v)
     setInfo(await api.get('/info'))
@@ -22,13 +25,18 @@ export default function Settings() {
       {error && <Notice>{error}</Notice>}
       <div className="settings">
         <Choice legend="English voice" value={s.english_quality} onChange={(english_quality) => change({ english_quality })} options={[
-          { value: 'best', label: 'Best', note: 'More natural. Needs a graphics chip or some patience.' },
-          { value: 'fast', label: 'Fast', note: 'A smaller model for computers without a graphics chip.' },
+          { value: 'auto', label: 'Automatic', note: `This computer has ${chosen.ram_gb} GB of memory, so Kural uses “${chosen.english === 'best' ? 'Best' : 'Fast'}”.` },
+          { value: 'best', label: 'Best', note: 'More natural. Suits computers with 10 GB of memory or more.' },
+          { value: 'fast', label: 'Fast', note: 'A smaller model that is quicker and needs less memory.' },
         ]} />
         <Choice legend="Transcription" value={s.stt_model} onChange={(stt_model) => change({ stt_model })} options={[
-          { value: 'large-v3-turbo', label: 'Most accurate', note: '1.6 GB. Recommended, especially for Tamil and Korean.' },
-          { value: 'medium', label: 'Medium', note: '1.5 GB. Slower and less accurate. Try it only if the first one fails.' },
-          { value: 'small', label: 'Small', note: '0.5 GB. For computers with little memory. Good enough for clear English.' },
+          { value: 'auto', label: 'Automatic', note: chosen.transcribe_english === chosen.transcribe_other
+            ? `For ${chosen.ram_gb} GB of memory, Kural uses “${STT[chosen.transcribe_english]}”.`
+            : `For ${chosen.ram_gb} GB of memory, Kural uses “${STT[chosen.transcribe_english]}” for English and “${STT[chosen.transcribe_other]}” for other languages.` },
+          { value: 'large-v3', label: STT['large-v3'], note: 'Best for Tamil, Korean and other languages. Slower. Suits 10 GB of memory or more.' },
+          { value: 'large-v3-turbo', label: STT['large-v3-turbo'], note: 'Quick, and as good for English. Suits 6 GB of memory or more.' },
+          { value: 'medium', label: STT.medium, note: 'An older model. Suits 6 GB of memory or more.' },
+          { value: 'small', label: STT.small, note: 'For computers with very little memory.' },
         ]} />
         <Choice legend="Run the models on" value={s.device} onChange={(device) => change({ device })} options={[
           { value: 'auto', label: 'The fastest available', note: `Kural is using ${DEVICE[info.device]}.` },

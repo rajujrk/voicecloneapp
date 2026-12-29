@@ -15,7 +15,7 @@ The log is `kural.log` in the data folder (Settings shows where). It is replaced
 | Speech sounds garbled or is only noise | Settings: run the models on *The processor only*. |
 | Speech is slow | Set the English voice to *Fast*. On a PC with an NVIDIA card, install the driver, delete `backend/.venv`, and start Kural again. |
 | The voice does not sound like you | Record again in a quieter room, for the full 60 seconds, in the language you will use. |
-| "The computer ran out of memory", or the backend stops | Close other apps, set the English voice to *Fast* and transcription to *Small*. |
+| "The computer ran out of memory", or the backend stops | Close other apps. If you chose models yourself in Settings, set them back to *Automatic*; if they already are, choose *Fast* and *Small*. |
 | Words are missing in Tamil | Write English words in Tamil script. |
 | The original video does not play in the preview | Some formats (AVI, some MKV) cannot be previewed. Dubbing still works, and the dub always plays. |
 | The transcript is wrong or empty | Check that *Language spoken* is right. Mixed languages in one file are not handled well. |

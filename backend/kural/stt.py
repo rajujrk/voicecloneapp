@@ -1,5 +1,5 @@
 """Speech to text and subtitle export."""
-from . import db, engine, media
+from . import db, engine, hardware, media
 
 # A punctuated phrase in each language. Whisper copies its style, so transcripts come back with
 # capitals and punctuation even when there is music underneath.
@@ -16,6 +16,8 @@ _STYLE = {
 
 def transcribe(audio_path, language: str, progress=lambda p: None) -> tuple[list[dict], str]:
     model_name = db.settings()["stt_model"]
+    if model_name == "auto":
+        model_name = hardware.transcription_model(hardware.budget(), language)
     x = media.read_audio(audio_path, sr=16000)
     total = len(x) / 16000
 

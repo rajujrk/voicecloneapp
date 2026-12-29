@@ -4,7 +4,7 @@ from types import SimpleNamespace
 import numpy as np
 import pytest
 
-from kural import dub, media, stt, synth, tags, tamil
+from kural import download, dub, hardware, media, stt, synth, tags, tamil
 
 
 def spoken(text, lang="en", limit=260):
@@ -96,3 +96,28 @@ def test_not_media(tmp_path):
     (tmp_path / "x.mp3").write_text("hello")
     with pytest.raises(media.MediaError):
         media.probe(tmp_path / "x.mp3")
+
+
+@pytest.mark.parametrize("ram,english,stt_en,stt_other", [
+    (4, "nano", "small", "small"),
+    (8, "nano", "large-v3-turbo", "large-v3-turbo"),
+    (16, "turbo", "large-v3-turbo", "large-v3"),
+    (64, "turbo", "large-v3-turbo", "large-v3"),
+])
+def test_models_follow_memory(ram, english, stt_en, stt_other):
+    room = hardware.budget(ram)
+    assert hardware.english_model(room) == english
+    assert hardware.transcription_model(room, "en") == stt_en
+    assert hardware.transcription_model(room, "ta") == stt_other
+    assert {english, stt_en, stt_other} <= set(download.wanted(room, False)) <= set(download.MODELS)
+
+
+def test_more_memory_keeps_more_models():
+    loaded = ["turbo", "whisper:large-v3-turbo", "vc"]
+    assert hardware.to_unload(loaded, "mtl", hardware.budget(64), 40) == []
+    assert hardware.to_unload(loaded, "mtl", hardware.budget(20), 12) == ["turbo"]
+    assert hardware.to_unload(["turbo"], "mtl", hardware.budget(8), 3) == ["turbo"]
+
+
+def test_busy_computer_unloads_even_when_memory_is_large():
+    assert hardware.to_unload(["turbo", "vc"], "mtl", hardware.budget(64), 2) == ["turbo"]

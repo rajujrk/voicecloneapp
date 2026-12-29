@@ -41,7 +41,7 @@ small { font-size: .875rem; }
 .shell > nav > a[aria-current] { color: var(--peacock); background: var(--turmeric); font-weight: 620; }
 .shell > nav > a.brand, .shell > nav > a.brand:hover { background: none; color: #fff; font-size: 1.5rem; font-weight: 640; font-stretch: 118%; padding: 0 4px 0 6px; margin-bottom: 20px; }
 .nav-job { margin-top: auto; padding: 12px; font-size: .875rem; color: #c3d9dd; display: grid; gap: 6px; }
-main { overflow-y: auto; padding: 36px 44px 72px; display: flex; flex-direction: column; gap: 24px; scroll-padding: 24px; }
+main { overflow-y: auto; padding: 36px 44px 24px; display: flex; flex-direction: column; gap: 24px; scroll-padding: 24px; }
 main > * { width: 100%; max-width: 1080px; flex-shrink: 0; }
 section { display: grid; gap: 12px; }
 main > section:not(.threshold) { margin-top: 12px; }
@@ -52,6 +52,9 @@ main > section:not(.threshold) { margin-top: 12px; }
 .file-title { font-size: 1.625rem; overflow-wrap: anywhere; }
 .empty, .hint { color: var(--soft); max-width: 66ch; }
 .hint { font-size: .9375rem; }
+
+main > footer { margin-top: auto; padding-top: 18px; border-top: 1.5px solid var(--line); display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 28px; color: var(--soft); font-size: .9375rem; }
+footer strong { color: var(--ink); font-weight: 580; }
 
 /* Controls */
 button, .button { font: inherit; font-weight: 580; line-height: 1.3; border: 1.5px solid var(--action); background: var(--action); color: var(--on-action); border-radius: 6px; padding: 9px 16px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 8px; text-decoration: none; }
@@ -212,7 +215,7 @@ dd { overflow-wrap: anywhere; }
   .shell > nav { grid-row: 2; flex-direction: row; padding: 6px; justify-content: space-around; overflow: visible; }
   .shell > nav > a { flex-direction: column; gap: 2px; padding: 6px 8px; font-size: .8125rem; }
   .shell > nav > a.brand, .nav-job { display: none; }
-  main { padding: 24px 18px 48px; grid-row: 1; }
+  main { padding: 24px 18px 20px; grid-row: 1; }
   .threshold { margin: -24px -18px 0; padding: 28px 18px 20px; width: calc(100% + 36px); }
   .doors, .booth, .review, .reader, .dub-settings { grid-template-columns: 1fr; }
   .dub-settings > .check { padding-top: 0; }

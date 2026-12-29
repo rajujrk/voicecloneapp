@@ -21,7 +21,7 @@ cd kural
 | Windows 10 or 11, 64-bit | `Kural.bat` | `Kural.bat` |
 | Linux, 64-bit | | `./kural.sh` |
 
-The first start downloads everything Kural needs, then opens the app by itself. Allow 9 to 13 GB and about 20 GB of free space. If it is interrupted, start it again and it continues. After that it opens straight away and works without the internet.
+The first start downloads everything Kural needs, then opens the app by itself. It picks speech models that suit your computer's memory. Allow about 20 GB of free space. If it is interrupted, start it again and it continues. After that it opens straight away and works without the internet.
 
 ## What it does
 
@@ -42,3 +42,9 @@ The first start downloads everything Kural needs, then opens the app by itself. 
 ## Please note
 
 Only clone your own voice, or one whose owner has agreed. Kural asks you to confirm this for every voice. All generated speech carries an inaudible watermark, added by the speech engine, that identifies it as synthetic.
+
+## Credits
+
+Developed and crafted by **Rajkumar Jeyakumar**. Copyright © 2026 [rajutechie.com](https://rajutechie.com)
+
+Learn more about AI and technology: [youtube.com/@rajutechietalks](https://www.youtube.com/@rajutechietalks)

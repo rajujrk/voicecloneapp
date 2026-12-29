@@ -54,6 +54,7 @@ LANGUAGES = {
 
 DEFAULT_SETTINGS = {
     "device": "auto",                # auto | cpu | mps | cuda
-    "stt_model": "large-v3-turbo",   # small | medium | large-v3-turbo
-    "english_quality": "best",       # best (Turbo) | fast (Nano)
+    # "auto" picks what fits this computer's memory, see hardware.py
+    "stt_model": "auto",             # auto | small | medium | large-v3-turbo | large-v3
+    "english_quality": "auto",       # auto | best (Turbo) | fast (Nano)
 }

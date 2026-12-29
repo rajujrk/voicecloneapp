@@ -48,8 +48,22 @@ function Shell() {
           </div>
         )}
       </nav>
-      <main key={current.path}><current.view arg={arg || null} /></main>
+      <main key={current.path}>
+        <current.view arg={arg || null} />
+        <Footer />
+      </main>
     </div>
+  )
+}
+
+/** Links open in the normal web browser, see setWindowOpenHandler in electron/main.cjs. */
+function Footer() {
+  return (
+    <footer>
+      <p>Developed and crafted by <strong>Rajkumar Jeyakumar</strong></p>
+      <p>Copyright © {new Date().getFullYear()} <a href="https://rajutechie.com" target="_blank" rel="noreferrer">rajutechie.com</a></p>
+      <p>Learn more about AI and technology: <a href="https://www.youtube.com/@rajutechietalks" target="_blank" rel="noreferrer">@rajutechietalks on YouTube</a></p>
+    </footer>
   )
 }
 

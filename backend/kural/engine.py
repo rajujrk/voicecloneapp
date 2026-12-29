@@ -1,4 +1,4 @@
-"""Loads the speech models on demand and keeps only the last few in memory."""
+"""Loads the speech models on demand and keeps as many in memory as this computer has room for."""
 import ctypes
 import gc
 import logging
@@ -7,16 +7,13 @@ from collections import OrderedDict
 from pathlib import Path
 
 import numpy as np
-import psutil
 
-from . import db, tags, tamil
+from . import db, hardware, tags, tamil
 from .config import SR
 from .tags import MOODS, Chunk
 
 log = logging.getLogger(__name__)
 
-_RAM_GB = psutil.virtual_memory().total / 2**30
-KEEP = 1 if _RAM_GB < 14 else 2 if _RAM_GB < 30 else 3   # big models kept loaded at the same time
 SPEECH_LIMIT = {"turbo": 260, "nano": 260, "mtl": 220, "tamil": 200}
 _models: OrderedDict = OrderedDict()
 _voices: dict = {}  # (model, voice id) -> prepared voice, so a voice is only analysed once per model
@@ -28,7 +25,8 @@ def device() -> str:
     if _forced_cpu:
         return "cpu"
     choice = db.settings()["device"]
-    if choice in ("auto", "cuda") and torch.cuda.is_available():
+    # Left on automatic, a card too small for the voice models is not used
+    if torch.cuda.is_available() and (choice == "cuda" or (choice == "auto" and hardware.card_gb() >= 5.5)):
         return "cuda"
     if choice in ("auto", "mps") and torch.backends.mps.is_available():
         return "mps"
@@ -115,15 +113,18 @@ def get(name: str):
     if name in _models:
         _models.move_to_end(name)
         return _models[name]
-    big = [m for m in _models if m not in ("tamil", "encoder")]
-    if name not in ("tamil", "encoder"):
-        for old in big[: max(0, len(big) - KEEP + 1)]:
-            del _models[old]
-            for key in [k for k in _voices if k[0] == old]:
-                del _voices[key]
-        if KEEP == 1:
-            tags.unload()
+    room, free = hardware.budget(), hardware.free_gb()
+    if device() == "cuda":
+        room = min(room, hardware.card_gb() * 0.9)
+    old = hardware.to_unload(list(_models), name, room, free)
+    for m in old:
+        del _models[m]
+        for key in [k for k in _voices if k[0] == m]:
+            del _voices[key]
+    if old or hardware.NEEDS[name][0] > free:
+        tags.unload()
         _free()
+    log.info("%s needs %.1f GB of the %.1f GB set aside; unloaded %s", name, hardware.NEEDS[name][0], room, old or "nothing")
     _models[name] = cached_first(lambda: _load(name))
     return _models[name]
 
@@ -150,7 +151,11 @@ def _seed(seed: int) -> None:
 
 def engine_for(language: str, quality: str | None = None) -> str:
     if language == "en":
-        return "nano" if (quality or db.settings()["english_quality"]) == "fast" else "turbo"
+        if quality in (None, "auto"):
+            quality = db.settings()["english_quality"]
+        if quality == "auto":
+            return hardware.english_model(hardware.budget())
+        return "nano" if quality == "fast" else "turbo"
     return "tamil" if language == "ta" else "mtl"
 
 

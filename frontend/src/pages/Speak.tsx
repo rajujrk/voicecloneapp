@@ -110,7 +110,8 @@ export default function Speak({ arg }: { arg: string | null }) {
         <LanguageSelect value={language} onChange={setLanguage} />
         {language === 'en' && (
           <label className="field"><span>Quality</span>
-            <select value={quality} onChange={(e) => setQuality(e.target.value as 'best' | 'fast')}>
+            <select value={quality} onChange={(e) => setQuality(e.target.value as typeof quality)}>
+              <option value="auto">Automatic ({info.chosen.english === 'best' ? 'best' : 'fast'})</option>
               <option value="best">Best</option><option value="fast">Fast</option>
             </select>
           </label>

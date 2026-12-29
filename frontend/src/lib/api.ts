@@ -24,11 +24,12 @@ export type Job = {
   id: string; kind: JobKind; status: 'queued' | 'running' | 'done' | 'failed' | 'cancelled'
   progress: number; stage: string; params: Record<string, any>; result: Record<string, string> | null; error: string | null
 }
-export type Settings = { device: string; stt_model: string; english_quality: 'best' | 'fast' }
+export type Settings = { device: string; stt_model: string; english_quality: 'auto' | 'best' | 'fast' }
 export type TagSet = { sounds: string[]; moods: string[]; pause: boolean; suggest: boolean }
 export type Info = {
   languages: Record<Lang, string>; tags: Record<Lang, TagSet>
   scripts: { id: string; language: Lang; title: string; text: string }[]
+  chosen: { ram_gb: number; english: 'best' | 'fast'; transcribe_english: string; transcribe_other: string }
   settings: Settings; device: string; data_dir: string; database: string
 }
 export type Recent = {

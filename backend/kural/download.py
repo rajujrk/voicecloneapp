@@ -3,34 +3,46 @@ import os
 import shutil
 import sys
 
-from . import config  # noqa: F401 (sets the environment)
+from . import config, hardware
 
 os.environ.pop("TQDM_DISABLE", None)  # show progress here
 
-CORE = [
-    ("English voice, best (3.0 GB)", "ResembleAI/chatterbox-turbo", ["*.safetensors", "*.json", "*.txt", "*.pt", "*.model"]),
-    ("Dubbing and Tamil voice conversion (1.1 GB)", "ResembleAI/chatterbox", ["s3gen.safetensors", "ve.safetensors", "conds.pt"]),
-    ("Transcription (1.6 GB)", "mobiuslabsgmbh/faster-whisper-large-v3-turbo", None),
-    ("English tag suggestions (0.5 GB)", "SamLowe/roberta-base-go_emotions", ["*.safetensors", "*.json", "*.txt"]),
-    ("Background sound separation (0.1 GB)", "adefossez/HTDemucs", None),
-    ("Tamil speech (0.1 GB)", "facebook/mms-tts-tam", ["*.safetensors", "*.json"]),
-]
-EXTRA = [
-    ("English voice, fast (2.0 GB)", "ResembleAI/chatterbox-nano", ["*.safetensors", "*.json", "*.txt", "*.pt", "*.model"]),
-    ("French, German, Italian, Korean and Chinese voice (3.2 GB)", "ResembleAI/chatterbox",
-     ["ve.pt", "t3_mtl23ls_v3.safetensors", "s3gen.pt", "grapheme_mtl_merged_expanded_v1.json", "conds.pt", "Cangjie5_TC.json"]),
-    ("Tag suggestions for other languages (1.1 GB)", "MilaNLProc/xlm-emo-t", ["*.bin", "*.json", "*.model"]),
-]
+_TTS = ["t3_*.safetensors", "s3gen_meanflow.safetensors", "ve.safetensors", "*.json", "*.txt", "*.pt", "*.model"]
+MODELS = {  # name: (what it is for, size in GB, repository, files)
+    "turbo": ("English voice, best", 3.0, "ResembleAI/chatterbox-turbo", _TTS),
+    "nano": ("English voice, fast", 1.9, "ResembleAI/chatterbox-nano", _TTS),
+    "large-v3": ("Transcription, most accurate", 3.1, "Systran/faster-whisper-large-v3", None),
+    "large-v3-turbo": ("Transcription", 1.6, "mobiuslabsgmbh/faster-whisper-large-v3-turbo", None),
+    "small": ("Transcription, small", 0.5, "Systran/faster-whisper-small", None),
+    "vc": ("Dubbing and Tamil voice conversion", 1.1, "ResembleAI/chatterbox", ["s3gen.safetensors", "ve.safetensors", "conds.pt"]),
+    "tags": ("English tag suggestions", 0.5, "SamLowe/roberta-base-go_emotions", ["*.safetensors", "*.json", "*.txt"]),
+    "demucs": ("Background sound separation", 0.1, "adefossez/HTDemucs", None),
+    "tamil": ("Tamil speech", 0.1, "facebook/mms-tts-tam", ["*.safetensors", "*.json"]),
+    "mtl": ("French, German, Italian, Korean and Chinese voice", 3.2, "ResembleAI/chatterbox",
+            ["ve.pt", "t3_mtl23ls_v3.safetensors", "s3gen.pt", "grapheme_mtl_merged_expanded_v1.json", "conds.pt", "Cangjie5_TC.json"]),
+    "tags-other": ("Tag suggestions for other languages", 1.1, "MilaNLProc/xlm-emo-t", ["*.bin", "*.json", "*.model"]),
+}
+
+
+def wanted(room: float, everything: bool) -> list[str]:
+    """The models this computer will use when the settings are left on automatic."""
+    names = [hardware.english_model(room), hardware.transcription_model(room, "en"), hardware.transcription_model(room, "ta"),
+             "vc", "tags", "demucs", "tamil", *(["mtl", "tags-other"] if everything else [])]
+    return list(dict.fromkeys(names))
 
 
 def main() -> None:
     from huggingface_hub import constants, snapshot_download
     cache = config.Path(constants.HF_HUB_CACHE)
     cache.mkdir(parents=True, exist_ok=True)
-    if shutil.disk_usage(cache).free < 3e9:
-        sys.exit(f"There is not enough free space for the models in {cache}.")
-    for label, repo, patterns in CORE + (EXTRA if "all" in sys.argv[1:] else []):
-        print(f"- {label}", flush=True)
+    names = wanted(hardware.budget(), "all" in sys.argv[1:])
+    print(f"This computer has {hardware.total_gb():.0f} GB of memory. Models that suit it, "
+          f"{sum(MODELS[n][1] for n in names):.1f} GB in total:", flush=True)
+    for name in names:
+        label, size, repo, patterns = MODELS[name]
+        print(f"- {label} ({size} GB)", flush=True)
+        if shutil.disk_usage(cache).free < (size + 1) * 1e9:
+            sys.exit(f"There is not enough free space for this model in {cache}.")
         snapshot_download(repo, allow_patterns=patterns)
     print("Models are ready.")
 

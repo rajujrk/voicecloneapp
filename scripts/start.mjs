@@ -5,6 +5,7 @@
 import { spawn } from 'node:child_process'
 import { existsSync, globSync, statSync } from 'node:fs'
 import { createRequire } from 'node:module'
+import { totalmem } from 'node:os'
 import path from 'node:path'
 import { BACKEND, fingerprint, FRONTEND, npm, PYTHON, readStamp, run, works, writeStamp } from './lib.mjs'
 import { setup } from './setup.mjs'
@@ -33,14 +34,16 @@ console.log('\nOpening Kural. Keep this window open while you use it.')
 spawn(electron, [FRONTEND, ...passOn], { stdio: 'inherit', env }).on('exit', (code) => process.exit(code ?? 0))
 
 async function models() {
+  // The models depend on this computer's memory, so look again if that changes (or if this list does)
+  const plan = (which) => `${which}, ${Math.round(totalmem() / 2 ** 30)} GB, list 2`
   const have = readStamp().models
   if (asked.has('--no-models')) return writeStamp({ models: have ?? 'when used' })
-  const want = asked.has('--all-models') ? 'all' : 'main'
-  if (have === 'all' || (have && want === 'main')) return
-  console.log(`\n== 4 of 4: Speech models (${want === 'all' ? 'about 13' : 'about 6.5'} GB)`)
+  const want = asked.has('--all-models') || have?.startsWith('all') ? 'all' : 'main'
+  if (have === plan(want) || (have === 'when used' && want === 'main')) return
+  console.log('\n== 4 of 4: Speech models')
   const online = await fetch('https://huggingface.co/robots.txt', { signal: AbortSignal.timeout(8000) }).then((r) => r.ok, () => false)
   if (online && run(PYTHON, ['-W', 'ignore', '-m', 'kural.download', ...(want === 'all' ? ['all'] : [])], { cwd: BACKEND, optional: true, tries: 2 })) {
-    writeStamp({ models: want })
+    writeStamp({ models: plan(want) })
   } else {
     console.log('The models could not all be downloaded now. Kural opens anyway, and gets each one when it is first used.')
   }

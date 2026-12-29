@@ -20,6 +20,7 @@ Electron starts the backend, waits for `/api/health`, then loads the UI from it.
 | `frontend/src/components/Kolam.tsx` | Draws a voice from its pitch and frequency balance |
 | `backend/kural/api.py` | HTTP API and input checks |
 | `backend/kural/jobs.py`, `tasks.py` | Queue, and the work behind each screen |
+| `backend/kural/hardware.py` | Chooses models that fit the computer's memory |
 | `backend/kural/engine.py` | Loads and unloads models, voice cloning and conversion |
 | `backend/kural/synth.py`, `tags.py`, `tamil.py` | Long text, expression tags, Tamil numbers |
 | `backend/kural/stt.py`, `dub.py`, `voices.py`, `media.py` | Transcription, dubbing, recording checks, ffmpeg |
@@ -36,13 +37,13 @@ Electron starts the backend, waits for `/api/health`, then loads the UI from it.
 | French, German, Italian, Korean, Chinese | Chatterbox Multilingual V3 | MIT |
 | Tamil | MMS-TTS Tamil, then Chatterbox voice conversion | **CC BY-NC 4.0: not for commercial use** |
 | Dubbing, keep the performance | Chatterbox voice conversion | MIT |
-| Transcription | Whisper large-v3-turbo through faster-whisper | MIT |
+| Transcription | Whisper large-v3, large-v3-turbo or small, through faster-whisper | MIT |
 | Background separation | HTDemucs | MIT |
 | Tag suggestions | RoBERTa GoEmotions for English, XLM-EMO for others | See the model pages |
 
 Cloning is zero-shot: the backend cuts the recording down to its cleanest speech (`voices.build_reference`) and the models take the speaker's character from that. No model weights are changed.
 
-How many large models stay loaded depends on memory: one below 14 GB, two below 30 GB, otherwise three. If the GPU cannot run an operation, the backend switches to the CPU and repeats the step.
+`hardware.py` holds the measured memory need of every model. From the installed memory it picks which models to use when Settings says *Automatic*, and how many can stay loaded together. Before loading one it also checks the memory that is free at that moment. With an NVIDIA card, the card's memory counts too. If the GPU cannot run an operation, the backend switches to the CPU and repeats the step.
 
 Chatterbox is installed from one fixed commit, listed in `requirements-engine.txt`, so an update there cannot break Kural. Treat moving to a newer commit as a change to test.
 

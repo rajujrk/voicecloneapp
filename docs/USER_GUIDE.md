@@ -71,6 +71,5 @@ Press **Make the first take**, then compare it with the original. Each retake is
 
 ## 5. Settings
 
-- **English voice:** *Best* or *Fast*.
-- **Transcription:** which model to use. The most accurate one is the default.
+- **English voice** and **Transcription:** *Automatic* picks what suits your computer's memory and shows what it picked. Choose one yourself to override it.
 - **Run the models on:** leave it on the fastest available, unless speech sounds garbled.

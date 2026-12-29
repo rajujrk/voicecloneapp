@@ -12,12 +12,12 @@ from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from . import config, db, jobs, media, stt, synth, tags, tasks, voices  # noqa: F401 (tasks registers jobs)
+from . import config, db, hardware, jobs, media, stt, synth, tags, tasks, voices  # noqa: F401 (tasks registers jobs)
 from .config import DIRS, LANGUAGES
 from .scripts import SCRIPTS
 
 Lang = Literal["en", "fr", "de", "it", "ko", "ta", "zh"]
-Quality = Literal["best", "fast"] | None
+Quality = Literal["auto", "best", "fast"] | None
 
 
 @asynccontextmanager
@@ -117,6 +117,7 @@ def info():
         "scripts": SCRIPTS,
         "settings": db.settings(),
         "device": engine.device(),
+        "chosen": hardware.choices(),
         "data_dir": str(config.DATA_DIR),
         "database": "Your own server (DATABASE_URL)" if config.DATABASE_URL else "Built-in PostgreSQL",
     }
@@ -124,8 +125,8 @@ def info():
 
 class SettingsIn(BaseModel):
     device: Literal["auto", "cpu", "mps", "cuda"] | None = None
-    stt_model: Literal["small", "medium", "large-v3-turbo"] | None = None
-    english_quality: Literal["best", "fast"] | None = None
+    stt_model: Literal["auto", "small", "medium", "large-v3-turbo", "large-v3"] | None = None
+    english_quality: Literal["auto", "best", "fast"] | None = None
 
 
 @app.put("/api/settings")

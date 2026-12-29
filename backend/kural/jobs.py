@@ -78,7 +78,7 @@ def _explain(e: Exception) -> str:
     if any(k in type(e).__name__ for k in ("Connection", "LocalEntryNotFound", "HfHub", "ConnectError", "Timeout")):
         return "A speech model could not be downloaded. Check the internet connection and try again."
     if "out of memory" in text.lower() or isinstance(e, MemoryError):
-        return "The computer ran out of memory. Close other apps, or pick the faster voice or a smaller transcription model in Settings."
+        return "The computer ran out of memory. Close other apps, or choose the Fast English voice or a smaller transcription model in Settings."
     return f"Something went wrong: {text[:300] or type(e).__name__}. The log has the details."
 
 
