@@ -24,7 +24,7 @@ Electron starts the backend, waits for `/api/health`, then loads the UI from it.
 | `backend/kural/engine.py` | Loads and unloads models, voice cloning and conversion |
 | `backend/kural/synth.py`, `tags.py`, `tamil.py` | Long text, expression tags, Tamil numbers |
 | `backend/kural/stt.py`, `dub.py`, `voices.py`, `media.py` | Transcription, dubbing, recording checks, ffmpeg |
-| `backend/kural/expressions.py` | Finds pauses, whispering and moods for transcripts |
+| `backend/kural/expressions.py`, `sounds.py` | Finds pauses, sounds, whispering and moods for transcripts |
 | `backend/kural/sing.py` | Splits and mixes songs, and sings in a cloned voice |
 | `backend/kural/agents.py`, `backend/kural_mcp.py` | API keys and what agents may do; the MCP server and its bridge |
 | `backend/kural/migrations` | Database schema, applied in name order at start |
@@ -42,6 +42,7 @@ Electron starts the backend, waits for `/api/health`, then loads the UI from it.
 | Dubbing, keep the performance | Chatterbox voice conversion | MIT |
 | Transcription | Whisper large-v3, large-v3-turbo or small, through faster-whisper | MIT |
 | Background separation | HTDemucs | MIT |
+| Laughs, sighs and coughs in recordings | PANNs CNN14 | Apache 2.0 |
 | Tag suggestions | RoBERTa GoEmotions for English, XLM-EMO for others | See the model pages |
 
 Cloning is zero-shot: the backend cuts the recording down to its cleanest speech (`voices.build_reference`) and the models take the speaker's character from that. No model weights are changed.

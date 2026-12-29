@@ -43,8 +43,9 @@ function Start() {
           <div className="fields"><LanguageSelect value={language} onChange={setLanguage} label="Language spoken" /></div>
           <label className="check">
             <input type="checkbox" checked={expressions} onChange={(e) => setExpressions(e.target.checked)} />
-            <span>Mark expressions with tags<small>{info.tags[language].moods.length
-              ? 'Adds moods such as [happy], [whispering] and [pause 1], which your cloned voices can follow.'
+            <span>Mark expressions with tags<small>{info.tags[language].sounds.length
+              ? 'Adds sounds such as [laugh] and [sigh], moods such as [happy], and pauses, which your cloned voices can follow.'
+              : info.tags[language].moods.length ? 'Adds moods such as [happy] and pauses such as [pause 1], which your cloned voices can follow.'
               : `Adds pauses such as [pause 1]. ${info.languages[language]} voices do not follow moods.`}</small></span>
           </label>
           <div className="tabs" role="tablist">

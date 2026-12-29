@@ -35,7 +35,7 @@ spawn(electron, [FRONTEND, ...passOn], { stdio: 'inherit', env }).on('exit', (co
 
 async function models() {
   // The models depend on this computer's memory, so look again if that changes (or if this list does)
-  const plan = (which) => `${which}, ${Math.round(totalmem() / 2 ** 30)} GB, list 2`
+  const plan = (which) => `${which}, ${Math.round(totalmem() / 2 ** 30)} GB, list 3`
   const have = readStamp().models
   if (asked.has('--no-models')) return writeStamp({ models: have ?? 'when used' })
   const want = asked.has('--all-models') || have?.startsWith('all') ? 'all' : 'main'

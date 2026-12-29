@@ -73,6 +73,13 @@ def test_lines_break_at_sentences_and_pauses():
     assert [x["text"] for x in lines] == ["Hello there.", "How are", "you"]
 
 
+def test_a_stranded_first_word_joins_its_sentence():
+    def w(word, a, b):
+        return SimpleNamespace(word=word, start=a, end=b)
+    lines = stt.split_lines([w(" Yes.", 0, 1.2), w(" Who", 1.4, 1.7), w(" could", 4, 4.3), w(" sleep?", 4.3, 5)])
+    assert [(x["start"], x["text"]) for x in lines] == [(0, "Yes."), (3.75, "Who could sleep?")]
+
+
 def test_subtitles():
     seg = [{"start": 3661.5, "end": 3662, "text": "Hi"}]
     assert stt.export(seg, "srt") == "1\n01:01:01,500 --> 01:01:02,000\nHi\n"
@@ -184,3 +191,22 @@ def test_exports_leave_tags_out_unless_asked():
     seg = [{"start": 0, "end": 1, "text": "[happy] Hi. [pause 1]"}]
     assert stt.export(seg, "txt") == "Hi.\n" and stt.export(seg, "txt", True) == "[happy] Hi. [pause 1]\n"
     assert "[" not in stt.export(seg, "srt", True)
+
+
+def test_sounds_go_between_the_right_words():
+    lines = [{"start": 1, "end": 2, "text": "Oh well.", "words": [(1, 1.4, " Oh"), (1.5, 2, " well.")]},
+             {"start": 4, "end": 5, "text": "Fine then.", "words": [(2.5, 4.3, " Fine"), (4.6, 5, " then.")]}]
+    texts, busy = expressions.place_sounds(lines, [(0.2, "cough"), (3.0, "laugh"), (4.45, "sigh")])
+    assert texts == ["[cough] Oh well. [laugh]", "Fine [sigh] then."] and busy == [1.0, 0.0]
+    assert expressions.place_sounds(lines, []) == (["Oh well.", "Fine then."], [0.0, 0.0])
+
+
+def test_neighbouring_windows_give_one_sound(monkeypatch):
+    from kural import sounds
+    rows = np.zeros((40, 527))
+    rows[10:14, 16] = 0.2
+    rows[30, 47] = 0.9
+    calls = iter([rows[i: i + 16] for i in range(0, 40, 16)])
+    monkeypatch.setattr(sounds, "scores", lambda m, w: next(calls)[: len(w)])
+    found = sounds.find(None, np.zeros(int(32000 * 9.0), dtype=np.float32))
+    assert [t for _, t in found] == ["laugh", "cough"] and abs(found[0][0] - 2.875) < 0.01

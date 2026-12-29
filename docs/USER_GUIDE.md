@@ -58,9 +58,10 @@ Open **Transcribe** and choose the language that is spoken. Then either **Upload
 |---|---|
 | `[pause 1.5]` | Measured from the silence in the recording |
 | `[whispering]` | Heard in the recording |
+| `[laugh]` `[sigh]` `[cough]` `[clear throat]` | Heard in the recording. English only |
 | `[happy]` `[angry]` `[fear]` `[crying]` | Read from the words, when the emotion is clear. `[crying]` also stands for sadness |
 
-Laughs, sighs and other sounds are not detected; add those yourself. In Tamil only pauses are marked, because Tamil voices do not follow moods.
+About three in four of these sounds are found, and now and then a loud breath is taken for a sigh, so read the text through and fix what is off. Gasps, sniffs and groans are not detected; add those yourself. In Tamil only pauses are marked, because Tamil voices do not follow moods.
 
 When it is done:
 

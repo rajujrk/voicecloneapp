@@ -1,4 +1,6 @@
 """Speech to text and subtitle export."""
+from types import SimpleNamespace
+
 from . import db, engine, hardware, media
 from .tags import strip_tags
 
@@ -28,18 +30,20 @@ def transcribe(audio_path, language: str, progress=lambda p: None, mark=lambda: 
         word_timestamps=True)
     out = []
     for s in segments:
-        out += split_lines(s.words) if s.words else [{"start": s.start, "end": s.end, "text": s.text.strip()}]
+        out += split_lines(s.words) if s.words else [{"start": s.start, "end": s.end, "text": s.text.strip(), "words": []}]
         progress(min(s.end / total, 1.0))
     if language == "zh":
         import zhconv
         for line in out:
             line["text"] = zhconv.convert(line["text"], "zh-cn")  # Whisper mixes in traditional characters
-    out = [{"start": round(max(s["start"], 0), 2), "end": round(min(s["end"], total), 2), "text": s["text"]}
-           for s in out if s["text"]]
+    out = [{"start": round(max(s["start"], 0), 2), "end": round(min(s["end"], total), 2), "text": s["text"],
+            "words": s["words"]} for s in out if s["text"]]
     if expressions and out:
         from .expressions import annotate
         mark()
-        out = annotate(out, x, language)
+        out = annotate(out, x, language, lambda: media.read_audio(audio_path, sr=32000))
+    for line in out:
+        del line["words"]
     return out, model_name
 
 
@@ -49,13 +53,19 @@ def split_lines(words, longest: float = 9.0) -> list[dict]:
     for i, w in enumerate(words):
         current.append(w)
         following = words[i + 1] if i + 1 < len(words) else None
+        if (len(current) == 1 and following and following.start - w.end > 0.6
+                and w.word.rstrip()[-1:] not in ".?!。？！,;，、"):
+            # Whisper sometimes hears the first word of a sentence before the silence that comes ahead of it
+            current = [SimpleNamespace(word=w.word, start=following.start - 0.25, end=following.start)]
+            continue
         spoken = w.end - current[0].start
         if (following is None
                 or (w.word.rstrip()[-1:] in ".?!。？！" and spoken > 1.0)
                 or following.start - w.end > 0.6
                 or (w.word.rstrip()[-1:] in ",;，、" and spoken > longest / 2)
                 or spoken > longest):
-            lines.append({"start": current[0].start, "end": w.end, "text": "".join(x.word for x in current).strip()})
+            lines.append({"start": current[0].start, "end": w.end, "text": "".join(x.word for x in current).strip(),
+                          "words": [(x.start, x.end, x.word) for x in current]})
             current = []
     return lines
 

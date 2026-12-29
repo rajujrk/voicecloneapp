@@ -99,6 +99,9 @@ def _load(name: str):
         gpu = dev == "cuda"
         return WhisperModel(name.split(":")[1], device="cuda" if gpu else "cpu",
                             compute_type="float16" if gpu else "int8")
+    if name == "sounds":
+        from . import sounds
+        return sounds.load()  # small and quick, so it stays on the processor
     if name == "encoder":
         from chatterbox.models.voice_encoder import VoiceEncoder
         from huggingface_hub import hf_hub_download

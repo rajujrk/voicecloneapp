@@ -16,6 +16,7 @@ MODELS = {  # name: (what it is for, size in GB, repository, files)
     "small": ("Transcription, small", 0.5, "Systran/faster-whisper-small", None),
     "vc": ("Dubbing and Tamil voice conversion", 1.1, "ResembleAI/chatterbox", ["s3gen.safetensors", "ve.safetensors", "conds.pt"]),
     "tags": ("English tag suggestions", 0.5, "SamLowe/roberta-base-go_emotions", ["*.safetensors", "*.json", "*.txt"]),
+    "sounds": ("Laughs, sighs and coughs in recordings", 0.3, "nicofarr/panns_Cnn14", ["*.safetensors", "*.json"]),
     "demucs": ("Background sound separation", 0.1, "adefossez/HTDemucs", None),
     "tamil": ("Tamil speech", 0.1, "facebook/mms-tts-tam", ["*.safetensors", "*.json"]),
     "mtl": ("French, German, Italian, Korean and Chinese voice", 3.2, "ResembleAI/chatterbox",
@@ -27,7 +28,7 @@ MODELS = {  # name: (what it is for, size in GB, repository, files)
 def wanted(room: float, everything: bool) -> list[str]:
     """The models this computer will use when the settings are left on automatic."""
     names = [hardware.english_model(room), hardware.transcription_model(room, "en"), hardware.transcription_model(room, "ta"),
-             "vc", "tags", "demucs", "tamil", *(["mtl", "tags-other"] if everything else [])]
+             "vc", "tags", "sounds", "demucs", "tamil", *(["mtl", "tags-other"] if everything else [])]
     return list(dict.fromkeys(names))
 
 
