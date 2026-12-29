@@ -175,6 +175,7 @@ def _take_file(path: str, folder: Path) -> tuple[Path, dict]:
 class TranscriptIn(BaseModel):
     path: str
     language: Lang = "en"
+    expressions: bool = False
 
 
 @router.post("/agent/v1/transcripts")
@@ -182,7 +183,7 @@ def agent_transcript(body: TranscriptIn, key: dict = Key):
     _need(key, "transcribe")
     path, info = _take_file(body.path, DIRS["transcripts"] / uuid.uuid4().hex)
     return _submit(key, "transcript", path=str(path), filename=info["filename"], language=body.language,
-                   kind=info["kind"], duration=info["duration"])
+                   kind=info["kind"], duration=info["duration"], expressions=body.expressions)
 
 
 class Line(BaseModel):

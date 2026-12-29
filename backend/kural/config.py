@@ -41,7 +41,7 @@ DATABASE_URL = os.environ.get("DATABASE_URL")
 TOKEN = os.environ.get("KURAL_TOKEN")
 STATIC_DIR = ROOT / "frontend" / "dist"
 
-DIRS = {name: DATA_DIR / name for name in ("voices", "drafts", "speech", "transcripts", "dubs")}
+DIRS = {name: DATA_DIR / name for name in ("voices", "drafts", "speech", "transcripts", "dubs", "songs")}
 for d in DIRS.values():
     d.mkdir(parents=True, exist_ok=True)
 

@@ -24,6 +24,8 @@ Electron starts the backend, waits for `/api/health`, then loads the UI from it.
 | `backend/kural/engine.py` | Loads and unloads models, voice cloning and conversion |
 | `backend/kural/synth.py`, `tags.py`, `tamil.py` | Long text, expression tags, Tamil numbers |
 | `backend/kural/stt.py`, `dub.py`, `voices.py`, `media.py` | Transcription, dubbing, recording checks, ffmpeg |
+| `backend/kural/expressions.py` | Finds pauses, whispering and moods for transcripts |
+| `backend/kural/sing.py` | Splits and mixes songs, and sings in a cloned voice |
 | `backend/kural/agents.py`, `backend/kural_mcp.py` | API keys and what agents may do; the MCP server and its bridge |
 | `backend/kural/migrations` | Database schema, applied in name order at start |
 | `kural.sh`, `Kural.command`, `Kural.bat`, `scripts/bootstrap.ps1` | Fetch Node.js, then hand over to `start.mjs` |
@@ -46,11 +48,13 @@ Cloning is zero-shot: the backend cuts the recording down to its cleanest speech
 
 `hardware.py` holds the measured memory need of every model. From the installed memory it picks which models to use when Settings says *Automatic*, and how many can stay loaded together. Before loading one it also checks the memory that is free at that moment. With an NVIDIA card, the card's memory counts too. If the GPU cannot run an operation, the backend switches to the CPU and repeats the step.
 
+Singing uses the same voice conversion, which was made for speech and drifts off the notes. `sing.py` measures the pitch of the original vocal and puts it back with the WORLD vocoder. In tests this took the melody from one to three semitones off to under a tenth of one.
+
 Chatterbox is installed from one fixed commit, listed in `requirements-engine.txt`, so an update there cannot break Kural. Treat moving to a newer commit as a change to test.
 
 ## Database
 
-`voices`, `generations`, `transcripts`, `dubs`, `dub_takes`, `jobs`, `settings`, `api_keys`. Audio and video stay in files; the database holds their paths. Deleting a voice keeps the speech and dubs made with it. To change the schema, add `002_something.sql` to `migrations`.
+`voices`, `generations`, `transcripts`, `dubs`, `dub_takes`, `songs`, `song_takes`, `jobs`, `settings`, `api_keys`. Audio and video stay in files; the database holds their paths. Deleting a voice keeps the speech and dubs made with it. To change the schema, add `002_something.sql` to `migrations`.
 
 ## API
 
@@ -69,6 +73,8 @@ While Kural runs from `scripts/dev.mjs`, interactive documentation is at `http:/
 | `POST /api/dubs`, `POST /api/dubs/{id}/script` | New project, write its script |
 | `POST /api/dubs/{id}/takes` | Make a take; `base_take_id` and `redo` limit it to some lines |
 | `GET /api/takes/{id}/media` or `/mp3` | The result |
+| `POST /api/songs`, `POST /api/songs/{id}/takes` | Split a song, sing its vocal |
+| `GET /api/songs/{id}/export?part=song` | The song, or `vocals` or `music`, with levels |
 | `GET /api/jobs`, `POST /api/jobs/{id}/cancel` | Progress, cancel |
 
 ## Security

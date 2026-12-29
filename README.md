@@ -29,7 +29,8 @@ The first start downloads everything Kural needs, then opens the app by itself. 
 |---|---|
 | Voices | Read a text aloud for 30 to 60 seconds, or upload a recording. Listen, retake, then save under a name. |
 | Speak | Type text, pick a cloned voice, add expression tags by hand or with AI, export MP3. |
-| Transcribe | Audio or video to text in English, French, German, Italian, Korean, Tamil and Chinese. Edit it, then export text, SRT or VTT. |
+| Speech to text | Speak, or use audio or video, and get text in English, French, German, Italian, Korean, Tamil and Chinese. Expressions are marked with tags. Copy it, hear it in a cloned voice, or export text, SRT or VTT. |
+| Music | Split a song into vocal and music, sing the vocal in a cloned voice, mix them again, and export the song or either part. |
 | Agents | Let Claude, ChatGPT, Antigravity, Codex, Cursor and others use your voices through MCP, with API keys you control. |
 | Dub | Replace the voice in a video or audio file. Compare takes, retake one line or all of it, export MP4 or MP3. |
 

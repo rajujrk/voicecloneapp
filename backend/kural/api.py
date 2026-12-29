@@ -7,15 +7,16 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Literal
 
-from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
+from fastapi import FastAPI, File, Form, HTTPException, Query, Request, UploadFile
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
+from starlette.background import BackgroundTask
 from pydantic import BaseModel, Field
 
 import kural_mcp
 
-from . import agents, config, db, hardware, jobs, media, stt, synth, tags, tasks, voices  # noqa: F401 (tasks registers jobs)
+from . import agents, config, db, hardware, jobs, media, sing, stt, synth, tags, tasks, voices  # noqa: F401 (tasks registers jobs)
 from .config import DIRS, LANGUAGES
 from .scripts import SCRIPTS
 
@@ -160,6 +161,9 @@ def recent():
         UNION ALL SELECT 'dub', d.id, d.filename,
             (SELECT voice_name FROM dub_takes t WHERE t.dub_id = d.id ORDER BY number DESC LIMIT 1),
             d.language, d.duration, d.created_at FROM dubs d
+        UNION ALL SELECT 'song', s.id, s.filename,
+            (SELECT voice_name FROM song_takes t WHERE t.song_id = s.id ORDER BY number DESC LIMIT 1),
+            NULL, s.duration, s.created_at FROM songs s
         ORDER BY created_at DESC LIMIT 12""")
     for r in rows:
         if r["kind"] == "speech":
@@ -336,10 +340,10 @@ def delete_speech(id: uuid.UUID):
 # --- speech to text ----------------------------------------------------------------------------
 
 @app.post("/api/transcripts")
-def create_transcript(file: UploadFile = File(...), language: Lang = Form("en")):
+def create_transcript(file: UploadFile = File(...), language: Lang = Form("en"), expressions: bool = Form(True)):
     path, meta = accept_media(file, DIRS["transcripts"] / uuid.uuid4().hex)
     return jobs.submit("transcript", path=str(path), filename=file.filename or "recording",
-                       language=language, kind=meta["kind"], duration=meta["duration"])
+                       language=language, kind=meta["kind"], duration=meta["duration"], expressions=expressions)
 
 
 @app.get("/api/transcripts")
@@ -376,11 +380,11 @@ def transcript_media(id: uuid.UUID):
 
 
 @app.get("/api/transcripts/{id}/export")
-def export_transcript(id: uuid.UUID, format: Literal["txt", "srt", "vtt"] = "txt"):
+def export_transcript(id: uuid.UUID, format: Literal["txt", "srt", "vtt"] = "txt", with_tags: bool = False):
     from urllib.parse import quote
     t = find("transcripts", id)
     name = f"{Path(t['filename']).stem}.{format}"
-    return Response(stt.export(t["segments"], format), media_type="text/plain; charset=utf-8",
+    return Response(stt.export(t["segments"], format, with_tags), media_type="text/plain; charset=utf-8",
                     headers={"Content-Disposition": f"attachment; filename*=UTF-8''{quote(name)}"})
 
 
@@ -482,6 +486,102 @@ def delete_dub(id: uuid.UUID):
     find("dubs", id)
     db.query("DELETE FROM dubs WHERE id = %s", id)
     shutil.rmtree(DIRS["dubs"] / str(id), ignore_errors=True)
+    return {"ok": True}
+
+
+# --- songs -------------------------------------------------------------------------------------
+
+@app.post("/api/songs")
+def create_song(file: UploadFile = File(...)):
+    sid = str(uuid.uuid4())
+    path, meta = accept_media(file, DIRS["songs"] / sid)
+    if meta["duration"] > 20 * 60:
+        shutil.rmtree(path.parent, ignore_errors=True)
+        raise HTTPException(422, "This is longer than 20 minutes. Upload one song at a time.")
+    db.insert("songs", id=sid, filename=file.filename or "song", media_path=str(path), duration=meta["duration"])
+    return {"id": sid, "job": jobs.submit("split", song_id=sid)}
+
+
+@app.get("/api/songs")
+def list_songs():
+    return db.query("SELECT id, filename, duration, created_at, vocals_path IS NOT NULL AS ready, "
+                    "(SELECT count(*) FROM song_takes t WHERE t.song_id = songs.id) AS takes "
+                    "FROM songs ORDER BY created_at DESC LIMIT 100")
+
+
+@app.get("/api/songs/{id}")
+def get_song(id: uuid.UUID):
+    s = find("songs", id)
+    takes = db.query("SELECT * FROM song_takes WHERE song_id = %s ORDER BY number DESC", id)
+    return public(s) | {"ready": bool(s["vocals_path"]), "takes": [public(t) for t in takes]}
+
+
+@app.post("/api/songs/{id}/split")
+def split_again(id: uuid.UUID):
+    find("songs", id)
+    return jobs.submit("split", song_id=str(id))
+
+
+def _song_parts(id: uuid.UUID, take: uuid.UUID | None) -> tuple[dict, Path, Path, str]:
+    """The song, its vocal (original, or of a take), its music, and a name for whoever sings."""
+    s = find("songs", id)
+    if not s["vocals_path"]:
+        raise HTTPException(409, "Wait until the song has been split.")
+    if take is None:
+        return s, Path(s["vocals_path"]), Path(s["music_path"]), "original"
+    t = find("song_takes", take)
+    if t["song_id"] != id:
+        raise HTTPException(404, "That take belongs to another song.")
+    return s, Path(t["vocals_path"]), Path(s["music_path"]), f"{t['voice_name']} take {t['number']}"
+
+
+@app.get("/api/songs/{id}/part/{part}")
+def song_part(id: uuid.UUID, part: Literal["vocals", "music"], take: uuid.UUID | None = None):
+    _, vocals, music, _ = _song_parts(id, take)
+    return send(str(vocals if part == "vocals" else music))
+
+
+@app.get("/api/songs/{id}/export")
+def export_song(id: uuid.UUID, part: Literal["song", "vocals", "music"], take: uuid.UUID | None = None,
+                vocal_level: float = Query(1, ge=0, le=2), music_level: float = Query(1, ge=0, le=2),
+                format: Literal["mp3", "wav"] = "mp3"):
+    s, vocals, music, who = _song_parts(id, take)
+    if part == "song":
+        x = sing.mix(vocals, music, vocal_level, music_level)
+    else:
+        x = sing.mix(vocals if part == "vocals" else None, music if part == "music" else None, 1, 1)
+    path = Path(s["media_path"]).parent / f"export-{uuid.uuid4().hex}.{format}"
+    (media.write_mp3 if format == "mp3" else media.write_wav)(path, x, sing.STEREO)
+    label = {"song": who, "vocals": f"vocals {who}", "music": "music"}[part]
+    return FileResponse(path, filename=f"{Path(s['filename']).stem} - {label}.{format}",
+                        background=BackgroundTask(path.unlink, missing_ok=True))
+
+
+class SingIn(BaseModel):
+    voice_id: uuid.UUID
+    shift: int | None = Field(None, ge=-2, le=2)  # octaves; None chooses
+
+
+@app.post("/api/songs/{id}/takes")
+def create_song_take(id: uuid.UUID, body: SingIn):
+    _song_parts(id, None)
+    find("voices", body.voice_id)
+    return jobs.submit("sing", song_id=str(id), voice_id=str(body.voice_id), shift=body.shift)
+
+
+@app.delete("/api/song-takes/{id}")
+def delete_song_take(id: uuid.UUID):
+    t = find("song_takes", id)
+    db.query("DELETE FROM song_takes WHERE id = %s", id)
+    Path(t["vocals_path"]).unlink(missing_ok=True)
+    return {"ok": True}
+
+
+@app.delete("/api/songs/{id}")
+def delete_song(id: uuid.UUID):
+    find("songs", id)
+    db.query("DELETE FROM songs WHERE id = %s", id)
+    shutil.rmtree(DIRS["songs"] / str(id), ignore_errors=True)
     return {"ok": True}
 
 

@@ -1,9 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useSaved } from './store'
 
-export const MIN_SECONDS = 30
-export const MAX_SECONDS = 60
-
 export type Mic = { id: string; label: string }
 type Session = {
   stream: MediaStream; ctx: AudioContext; frame: number
@@ -42,7 +39,7 @@ async function listMics(): Promise<Mic[]> {
  * Listens to the chosen microphone while `active`, so its level can be checked before recording,
  * and records from that same microphone.
  */
-export function useRecorder(active: boolean, onDone: (file: File) => void) {
+export function useRecorder(active: boolean, max: number, onDone: (file: File) => void) {
   const [mics, setMics] = useState<Mic[]>([])
   const [chosen, setChosen] = useSaved<Mic>('voice.mic', DEFAULT)
   const [listening, setListening] = useState(false)
@@ -141,13 +138,13 @@ export function useRecorder(active: boolean, onDone: (file: File) => void) {
         if (s.recorder) {
           const t = (now - s.began) / 1000
           setSeconds(t)
-          if (t >= MAX_SECONDS) stop()
+          if (t >= max) stop()
         }
       }
       s.frame = requestAnimationFrame(tick)
     })()
     return () => { stale = true; close() }
-  }, [active, chosen.id, attempt, close, stop])
+  }, [active, chosen.id, attempt, max, close, stop])
 
   // Keep the list right when something is plugged in or out
   useEffect(() => {
@@ -190,3 +187,5 @@ export function useRecorder(active: boolean, onDone: (file: File) => void) {
     retry: () => setAttempt((n) => n + 1),
   }
 }
+
+export type Recorder = ReturnType<typeof useRecorder>

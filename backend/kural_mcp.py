@@ -97,10 +97,13 @@ def build(base: Callable[[], str], key: Callable[[Context], str]) -> MCPServer:
         return out
 
     @server.tool(title="Transcribe a file", annotations={"destructiveHint": False, "openWorldHint": False}, structured_output=False)
-    async def transcribe(ctx: Context, file_path: FilePath, language: Language = "en") -> str:
+    async def transcribe(
+        ctx: Context, file_path: FilePath, language: Language = "en",
+        expressions: Annotated[bool, Field(description="Mark moods, whispering and pauses with the tags that speak understands")] = False,
+    ) -> str:
         """Write down what is said in an audio or video file. `language` is the language spoken in it.
         Returns the text, and lines with start and end times in seconds."""
-        return say(await submit(ctx, "/transcripts", {"path": file_path, "language": language}))
+        return say(await submit(ctx, "/transcripts", {"path": file_path, "language": language, "expressions": expressions}))
 
     @server.tool(title="Dub a file", annotations={"destructiveHint": False, "openWorldHint": False}, structured_output=False)
     async def dub(

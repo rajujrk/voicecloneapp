@@ -1,5 +1,6 @@
 """Speech to text and subtitle export."""
 from . import db, engine, hardware, media
+from .tags import strip_tags
 
 # A punctuated phrase in each language. Whisper copies its style, so transcripts come back with
 # capitals and punctuation even when there is music underneath.
@@ -14,7 +15,7 @@ _STYLE = {
 }
 
 
-def transcribe(audio_path, language: str, progress=lambda p: None) -> tuple[list[dict], str]:
+def transcribe(audio_path, language: str, progress=lambda p: None, mark=lambda: None, expressions: bool = False) -> tuple[list[dict], str]:
     model_name = db.settings()["stt_model"]
     if model_name == "auto":
         model_name = hardware.transcription_model(hardware.budget(), language)
@@ -33,8 +34,12 @@ def transcribe(audio_path, language: str, progress=lambda p: None) -> tuple[list
         import zhconv
         for line in out:
             line["text"] = zhconv.convert(line["text"], "zh-cn")  # Whisper mixes in traditional characters
-    out = [{"start": round(max(x["start"], 0), 2), "end": round(min(x["end"], total), 2), "text": x["text"]}
-           for x in out if x["text"]]
+    out = [{"start": round(max(s["start"], 0), 2), "end": round(min(s["end"], total), 2), "text": s["text"]}
+           for s in out if s["text"]]
+    if expressions and out:
+        from .expressions import annotate
+        mark()
+        out = annotate(out, x, language)
     return out, model_name
 
 
@@ -60,7 +65,10 @@ def _stamp(t: float, sep: str) -> str:
     return f"{ms // 3600000:02}:{ms // 60000 % 60:02}:{ms // 1000 % 60:02}{sep}{ms % 1000:03}"
 
 
-def export(segments: list[dict], fmt: str) -> str:
+def export(segments: list[dict], fmt: str, with_tags: bool = False) -> str:
+    """Subtitles never carry expression tags; plain text does if asked."""
+    if fmt != "txt" or not with_tags:
+        segments = [s | {"text": strip_tags(s["text"])} for s in segments]
     if fmt == "srt":
         return "\n".join(f"{i}\n{_stamp(s['start'], ',')} --> {_stamp(s['end'], ',')}\n{s['text']}\n"
                          for i, s in enumerate(segments, 1))

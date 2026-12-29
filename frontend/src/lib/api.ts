@@ -12,14 +12,17 @@ export type Check = {
 export type Segment = { start: number; end: number; text: string }
 export type Speech = { id: string; settings: { agent?: string | null }; voice_name: string; text: string; language: Lang; duration: number; created_at: string }
 export type TranscriptRow = { id: string; filename: string; kind: 'audio' | 'video'; language: Lang; duration: number; created_at: string }
-export type Transcript = TranscriptRow & { segments: Segment[]; model: string }
+export type Transcript = TranscriptRow & { segments: Segment[]; model: string; expressions: boolean }
+export type SongRow = { id: string; filename: string; duration: number; ready: boolean; takes: number; created_at: string }
+export type SongTake = { id: string; number: number; voice_id: string | null; voice_name: string; settings: { shift: number }; created_at: string }
+export type Song = Omit<SongRow, 'takes'> & { takes: SongTake[] }
 export type Take = {
   id: string; number: number; voice_id: string | null; voice_name: string; segments: Segment[] | null; created_at: string
   settings: { agent?: string | null; mode: 'performance' | 'script'; keep_background: boolean; language: Lang }
 }
 export type DubRow = { id: string; filename: string; kind: 'audio' | 'video'; duration: number; takes: number; created_at: string }
 export type Dub = Omit<DubRow, 'takes'> & { language: Lang; segments: Segment[] | null; takes: Take[] }
-export type JobKind = 'voice' | 'speech' | 'transcript' | 'dub_script' | 'dub'
+export type JobKind = 'voice' | 'speech' | 'transcript' | 'dub_script' | 'dub' | 'split' | 'sing'
 export type Job = {
   id: string; kind: JobKind; status: 'queued' | 'running' | 'done' | 'failed' | 'cancelled'
   progress: number; stage: string; params: Record<string, any>; result: Record<string, string> | null; error: string | null
@@ -33,8 +36,8 @@ export type Info = {
   settings: Settings; device: string; data_dir: string; database: string
 }
 export type Recent = {
-  kind: 'speech' | 'transcript' | 'dub'; id: string; title: string; voice_name: string | null
-  language: Lang; duration: number; created_at: string
+  kind: 'speech' | 'transcript' | 'dub' | 'song'; id: string; title: string; voice_name: string | null
+  language: Lang | null; duration: number; created_at: string
 }
 
 async function call<T>(method: string, path: string, body?: unknown): Promise<T> {
@@ -84,4 +87,17 @@ export function when(iso: string): string {
 }
 
 export const TAG = /\[\s*(?:[a-z]+(?: throat)?|pause\s+\d+(?:\.\d+)?\s*s?)\s*\]/gi
+const MOOD = /^\[(happy|surprised|angry|fear|crying|whispering|sarcastic|dramatic|narration|advertisement)\]/i
+/** Join transcript lines into flowing text: a new paragraph after each sentence end, so moods stop where they should. */
+export function flow(lines: Segment[]): string {
+  let out = ''
+  lines.forEach((l, i) => {
+    const text = l.text.trim()
+    const before = lines[i - 1]?.text.trim()
+    if (!before) out += text
+    else if (/[.?!。？！…](\s*\[pause[^\]]*\])?$/.test(before)) out += `\n${text}`
+    else out += ` ${out.split('\n').at(-1)!.match(MOOD) && !MOOD.test(text) ? '[neutral] ' : ''}${text}`
+  })
+  return out
+}
 export const withoutTags = (t: string) => t.replace(TAG, '').replace(/ {2,}/g, ' ').trim()

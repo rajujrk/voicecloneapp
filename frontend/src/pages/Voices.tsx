@@ -1,10 +1,14 @@
-import { ArrowLeft, Mic, Square } from 'lucide-react'
+import { ArrowLeft } from 'lucide-react'
 import { useRef, useState } from 'react'
-import Kolam, { KolamDots } from '../components/Kolam'
+import Kolam from '../components/Kolam'
+import MicBooth from '../components/MicBooth'
 import { DeleteButton, Dropzone, JobProgress, LanguageSelect, Notice, useError } from '../components/ui'
-import { api, clock, type Check, type Lang, type Voice } from '../lib/api'
+import { api, type Check, type Lang, type Voice } from '../lib/api'
 import { go, useJobs, useStore } from '../lib/store'
-import { MAX_SECONDS, MIN_SECONDS, useRecorder } from '../lib/useRecorder'
+import { useRecorder } from '../lib/useRecorder'
+
+const MIN_SECONDS = 30
+const MAX_SECONDS = 60
 
 export default function Voices({ arg }: { arg: string | null }) {
   return arg === 'new' ? <NewVoice /> : <VoiceList />
@@ -92,7 +96,7 @@ function NewVoice() {
       if (attemptNo.current === mine) setCheck(result)
     } finally { setChecking(false) }
   })
-  const rec = useRecorder(source === 'recorded' && !check && !checking, inspect)
+  const rec = useRecorder(source === 'recorded' && !check && !checking, MAX_SECONDS, inspect)
   const again = () => { attemptNo.current++; setCheck(null); setError(null) }
 
   const save = (e: React.FormEvent) => {
@@ -106,8 +110,6 @@ function NewVoice() {
       go('/voices')
     }).finally(() => setSaving(false))
   }
-
-  const liveSignature = { pitch: 192, bands: rec.bands.map((b) => Math.min(1, b * 1.5)) }
 
   return (
     <>
@@ -127,38 +129,7 @@ function NewVoice() {
 
       {!check && !checking && source === 'recorded' && (
         <div className="booth">
-          <div className="booth-side">
-            {rec.listening ? <Kolam signature={liveSignature} size={200} still={false} /> : <KolamDots size={200} />}
-            <label className="field mic">
-              <span>Microphone</span>
-              <select value={rec.mic} disabled={rec.recording || !rec.mics.length} onChange={(e) => rec.chooseMic(e.target.value)}>
-                {rec.mics.map((m) => <option key={m.id} value={m.id}>{m.label}</option>)}
-                {!rec.mics.some((m) => m.id === rec.mic) && <option value={rec.mic}>Looking for microphones</option>}
-              </select>
-            </label>
-            <div className="level" role="meter" aria-label="Microphone level" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(rec.level * 100)}>
-              <i style={{ transform: `scaleX(${rec.level})` }} />
-            </div>
-            <p role="status">{!rec.listening ? 'The microphone is off.'
-              : rec.silent ? 'No sound is coming in. Choose another microphone, or check that it is not muted.'
-              : rec.level > 0.97 ? 'Too loud. Move back a little.'
-              : rec.recording ? 'Recording' : 'Say something. The bar should move with your voice.'}</p>
-            {rec.recording ? (
-              <>
-                <div className="timer num">{clock(rec.seconds)}</div>
-                <progress value={Math.min(rec.seconds, MAX_SECONDS)} max={MAX_SECONDS} aria-label="Recording length" />
-                <button className="record on" disabled={rec.seconds < MIN_SECONDS} onClick={rec.stop}>
-                  {rec.seconds < MIN_SECONDS ? `Keep reading, ${Math.ceil(MIN_SECONDS - rec.seconds)} seconds more` : <><Square size={18} /> Finish recording</>}
-                </button>
-                <button className="quiet" onClick={rec.cancel}>Start over</button>
-              </>
-            ) : rec.listening ? (
-              <>
-                <button className="record" onClick={rec.start}><Mic size={18} /> Start recording</button>
-                <p>Read for 30 to 60 seconds, in a quiet room, the way you normally talk.</p>
-              </>
-            ) : <button className="record" onClick={rec.retry}><Mic size={18} /> Turn on the microphone</button>}
-          </div>
+          <MicBooth rec={rec} min={MIN_SECONDS} max={MAX_SECONDS} advice="Read for 30 to 60 seconds, in a quiet room, the way you normally talk." />
           <div className="booth-text">
             {!rec.recording && (
               <div className="fields">

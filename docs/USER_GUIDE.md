@@ -48,13 +48,26 @@ Tags guide the voice rather than command it. If one is ignored, generate again, 
 
 English sounds most natural. French, German, Italian, Korean and Chinese use a second model. Tamil works in two steps, a Tamil speech model followed by conversion to your voice, so it is clear but flatter. In Tamil, numbers are read out, but English letters are skipped: write *Cloud* as *கிளவுட்*.
 
-## 3. Transcribe
+## 3. Speech to text
 
-Choose the language that is spoken, then choose or drop an audio or video file. When it is done:
+Open **Transcribe** and choose the language that is spoken. Then either **Upload a file**, audio or video, or choose **Speak** and talk into your microphone for up to 30 minutes.
 
-- Select a time to hear that line.
-- Edit any line. Changes are saved when you leave it.
-- Copy the text, or export it as plain text, SRT or VTT subtitles.
+**Mark expressions with tags** adds the same tags that Speak uses:
+
+| Tag | Where it comes from |
+|---|---|
+| `[pause 1.5]` | Measured from the silence in the recording |
+| `[whispering]` | Heard in the recording |
+| `[happy]` `[angry]` `[fear]` `[crying]` | Read from the words, when the emotion is clear. `[crying]` also stands for sadness |
+
+Laughs, sighs and other sounds are not detected; add those yourself. In Tamil only pauses are marked, because Tamil voices do not follow moods.
+
+When it is done:
+
+- Select a time to hear that line. Edit any line, tags included. Changes are saved when you leave it.
+- **Copy with tags** or **Copy text only**.
+- Export text, with or without tags, or SRT and VTT subtitles, which never have tags.
+- Under **Hear it in a cloned voice**, choose a voice and press **Speak this text** to test the text and its tags.
 
 ## 4. Dub
 
@@ -69,11 +82,23 @@ Leave **Keep music and background sound** on when there is music or noise behind
 
 Press **Make the first take**, then compare it with the original. Each retake is added next to the earlier ones. With a script, **Retake line** speaks a single line again and keeps the rest. When you are happy, use **Export video** or **Export MP3**.
 
-## 5. Agents
+## 5. Music
+
+1. Open **Music** and choose a song in any common format. Kural splits it into vocal and music.
+2. Play them together, and set the level of each. Set Vocal to 0% for karaoke.
+3. To sing it in your voice, choose a cloned voice and press **Sing the vocal**. The words, timing and melody stay the same.
+4. Compare the takes with the original. Switching while it plays carries on from the same moment.
+5. Export the whole song, the vocal only, or the music only, as MP3 or WAV. The whole song uses the levels you set.
+
+**Pitch:** *Automatic* moves the melody by whole octaves if that suits the voice better, so it stays in tune with the music. Choose another octave if it sounds strained.
+
+One clear lead singer works best. Harmonies all become the same voice, and strong echo or effects make it rough. If you did not write the song, check that you may use it before you publish the result.
+
+## 6. Agents
 
 Let AI agents use your cloned voices. See [AI agents](AGENTS.md).
 
-## 6. Settings
+## 7. Settings
 
 - **English voice** and **Transcription:** *Automatic* picks what suits your computer's memory and shows what it picked. Choose one yourself to override it.
 - **Run the models on:** leave it on the fastest available, unless speech sounds garbled.

@@ -27,7 +27,7 @@ Agents that run only on the internet, such as claude.ai in a browser or on a pho
 |---|---|---|
 | `list_voices` | Any key | Lists the voices the key may use, the languages and the expression tags |
 | `speak` | Speak | Turns text into an MP3 in a cloned voice |
-| `transcribe` | Transcribe | Writes down an audio or video file, with times |
+| `transcribe` | Transcribe | Writes down an audio or video file, with times, and with expression tags if asked |
 | `dub` | Dub | Replaces the voice in a file. With `lines`, it speaks new or translated words |
 | `check_job` | Any key | Gets the result of work that took longer than 40 seconds |
 

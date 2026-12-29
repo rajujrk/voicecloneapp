@@ -4,7 +4,7 @@ from types import SimpleNamespace
 import numpy as np
 import pytest
 
-from kural import download, dub, hardware, media, stt, synth, tags, tamil
+from kural import download, dub, expressions, hardware, media, sing, stt, synth, tags, tamil
 
 
 def spoken(text, lang="en", limit=260):
@@ -137,3 +137,50 @@ def test_agent_tools():
     tools = asyncio.run(kural_mcp.build(lambda: "", lambda ctx: "").list_tools())
     assert {t.name for t in tools} == {"list_voices", "speak", "transcribe", "dub", "check_job"}
     assert all(t.description for t in tools)
+
+
+def _tone(hz, seconds=1.0):
+    t = np.arange(int(24000 * seconds)) / 24000
+    return sum(np.sin(2 * np.pi * hz * k * t) / k for k in range(1, 8)).astype(np.float32) * 0.2
+
+
+def test_singing_is_put_back_on_the_notes():
+    song = np.concatenate([_tone(220), _tone(262)])
+    off = np.concatenate([_tone(240), _tone(240)])  # what the voice model might give: the wrong notes
+    result = sing.notes(sing.retune(off, sing.notes(song)))
+    for a, b, hz in ((30, 170, 220), (230, 370, 262)):
+        assert abs(1200 * np.log2(np.median(result[a:b]) / hz)) < 25
+
+
+@pytest.mark.parametrize("sung,speaks,octaves", [(200, 130, 0), (440, 110, -1), (110, 220, 1), (0, 120, 0)])
+def test_melody_moves_by_whole_octaves(sung, speaks, octaves):
+    assert sing.octave(np.array([sung] * 5, dtype=float), speaks) == octaves
+
+
+def test_split_parts_make_the_song_again(tmp_path):
+    import soundfile as sf
+    rng = np.random.default_rng(0)
+    a, b = (0.2 * rng.random((44100, 2)).astype(np.float32) for _ in range(2))
+    sf.write(tmp_path / "v.wav", a, 44100, subtype="FLOAT")
+    sf.write(tmp_path / "m.wav", b, 44100, subtype="FLOAT")
+    assert np.allclose(sing.mix(tmp_path / "v.wav", tmp_path / "m.wav", 1, 1), (a + b).T, atol=1e-6)
+    assert np.allclose(sing.mix(tmp_path / "v.wav", tmp_path / "m.wav", 0, 1), b.T, atol=1e-6)
+
+
+def test_whispering_has_no_pitch():
+    t = np.arange(16000) / 16000
+    voiced = (0.3 * np.sign(np.sin(2 * np.pi * 130 * t))).astype(np.float32)
+    hiss = (0.1 * np.random.default_rng(0).normal(size=16000)).astype(np.float32)
+    assert expressions.voiced_share(voiced) > 0.6 and expressions.voiced_share(hiss) < expressions.WHISPER_VOICED
+
+
+def test_pauses_between_lines():
+    at = lambda a, b: {"start": a, "end": b, "text": "x"}  # noqa: E731
+    assert expressions.pause_after(at(0, 1), at(2.6, 3)) == " [pause 1.5]"
+    assert expressions.pause_after(at(0, 1), at(1.5, 3)) == "" and expressions.pause_after(at(0, 1), None) == ""
+
+
+def test_exports_leave_tags_out_unless_asked():
+    seg = [{"start": 0, "end": 1, "text": "[happy] Hi. [pause 1]"}]
+    assert stt.export(seg, "txt") == "Hi.\n" and stt.export(seg, "txt", True) == "[happy] Hi. [pause 1]\n"
+    assert "[" not in stt.export(seg, "srt", True)

@@ -147,10 +147,14 @@ def _classifier(language: str):
         return _models[name]
 
 
+def _threshold(language: str, amount: float) -> float:
+    return (0.75 - 0.5 * amount) if language == "en" else (0.97 - 0.27 * amount)
+
+
 def place(sents: list[str], scores: list[dict[str, float]], language: str, amount: float) -> str:
     """Write tags in front of the sentences whose emotion is clear. `amount` runs 0 (few) to 1 (many)."""
     table = _ENGLISH if language == "en" else _OTHER
-    threshold = (0.75 - 0.5 * amount) if language == "en" else (0.97 - 0.27 * amount)
+    threshold = _threshold(language, amount)
     out, mood, last_sound = "", None, None
     for s, sc in zip(sents, scores):
         lead = s[: len(s) - len(s.lstrip())]
@@ -174,6 +178,21 @@ def place(sents: list[str], scores: list[dict[str, float]], language: str, amoun
                 prefix += f"[{tag}] "
             last_sound = tag
         out += lead + prefix + body
+    return out
+
+
+def moods_of(lines: list[str], language: str, amount: float) -> list[str | None]:
+    """The mood of each line, or None where it is not clear."""
+    if not lines:
+        return []
+    table = {k: tag for k, (tag, is_mood) in (_ENGLISH if language == "en" else _OTHER).items() if is_mood}
+    if language == "en":
+        table |= {"sadness": "crying"}
+    threshold = _threshold(language, amount)
+    out = []
+    for row in _classifier(language)([line[:500] or "." for line in lines]):
+        best = max((r for r in row if r["label"] in table), key=lambda r: r["score"])
+        out.append(table[best["label"]] if best["score"] >= threshold else None)
     return out
 
 

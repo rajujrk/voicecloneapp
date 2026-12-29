@@ -4,7 +4,7 @@ import shutil
 import uuid
 from pathlib import Path
 
-from . import db, dub, engine, media, stt, synth
+from . import db, dub, engine, media, sing, stt, synth
 from .config import DIRS, SR
 from .jobs import Job, handler
 
@@ -69,12 +69,16 @@ def speech(job: Job) -> dict:
 def transcript(job: Job) -> dict:
     p = job.params
     job.progress(0.02, "Loading the transcription model")
-    segments, model = stt.transcribe(p["path"], p["language"],
-                                     progress=lambda f: job.progress(0.05 + 0.94 * f, "Listening"))
+    marked = bool(p.get("expressions"))
+    share = 0.8 if marked else 0.94
+    segments, model = stt.transcribe(p["path"], p["language"], expressions=marked,
+                                     progress=lambda f: job.progress(0.05 + share * f, "Listening"),
+                                     mark=lambda: job.progress(0.87, "Marking expressions"))
     if not segments:
         raise media.MediaError("No speech was found in this file. Check that the language is right.")
     row = db.insert("transcripts", filename=p["filename"], media_path=p["path"], kind=p["kind"],
-                    language=p["language"], model=model, duration=p["duration"], segments=segments)
+                    language=p["language"], model=model, duration=p["duration"], segments=segments,
+                    expressions=marked)
     return {"transcript_id": str(row["id"])}
 
 
@@ -144,6 +148,44 @@ def dub_take(job: Job) -> dict:
          "quality": p.get("quality"), "seed": seed, "agent": p.get("agent")},
         p.get("segments"), str(mp3), str(output), d["id"])
     return {"dub_id": str(d["id"]), "take_id": take_id}
+
+
+def _song(song_id: str) -> dict:
+    s = db.one("SELECT * FROM songs WHERE id = %s", song_id)
+    if not s:
+        raise media.MediaError("That song has been deleted.")
+    return s
+
+
+@handler("split")
+def split_song(job: Job) -> dict:
+    """Separate a song into vocal and music."""
+    s = _song(job.params["song_id"])
+    source = Path(s["media_path"])
+    job.progress(0.05, "Separating the vocal from the music")
+    vocals, music = sing.split(source, source.parent)
+    db.query("UPDATE songs SET vocals_path = %s, music_path = %s WHERE id = %s", str(vocals), str(music), s["id"])
+    return {"song_id": str(s["id"])}
+
+
+@handler("sing")
+def sing_take(job: Job) -> dict:
+    """Sing the vocal of a song in a cloned voice."""
+    p = job.params
+    s, voice = _song(p["song_id"]), _voice(p["voice_id"])
+    if not s["vocals_path"]:
+        raise media.MediaError("Wait until the song has been split.")
+    seed, take_id = _new_seed(), str(uuid.uuid4())
+    job.progress(0.03, "Listening to the melody")
+    x = media.read_audio(Path(s["vocals_path"]))
+    y, shift = sing.vocal(x, voice, seed, p.get("shift"),
+                          lambda i, n: job.progress(0.1 + 0.85 * i / n, f"Singing part {min(i + 1, n)} of {n}"))
+    path = Path(s["media_path"]).parent / f"take-{take_id}.wav"
+    media.write_wav(path, y)
+    db.query("INSERT INTO song_takes (id, song_id, number, voice_id, voice_name, settings, vocals_path) "
+             "SELECT %s, %s, coalesce(max(number), 0) + 1, %s, %s, %s, %s FROM song_takes WHERE song_id = %s",
+             take_id, s["id"], voice["id"], voice["name"], {"seed": seed, "shift": shift}, str(path), s["id"])
+    return {"song_id": str(s["id"]), "take_id": take_id}
 
 
 @handler("unload")
