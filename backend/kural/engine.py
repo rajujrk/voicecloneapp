@@ -99,6 +99,9 @@ def _load(name: str):
         gpu = dev == "cuda"
         return WhisperModel(name.split(":")[1], device="cuda" if gpu else "cpu",
                             compute_type="float16" if gpu else "int8")
+    if name == "singer":
+        from .singer import Singer
+        return Singer(dev)
     if name == "sounds":
         from . import sounds
         return sounds.load()  # small and quick, so it stays on the processor
@@ -180,6 +183,27 @@ def convert(x: np.ndarray, voice: dict, seed: int = 0) -> np.ndarray:
             wav, _ = vc.s3gen.inference(speech_tokens=tokens, ref_dict=_voices[key])
         out = vc.watermarker.apply_watermark(wav.squeeze(0).cpu().numpy(), sample_rate=vc.sr)
         return np.asarray(out, dtype=np.float32)
+
+    return on_device(run)
+
+
+def singer():
+    return get("singer")
+
+
+def singer_voice(voice: dict, ref: np.ndarray) -> dict:
+    model, key = get("singer"), ("singer", str(voice["id"]))
+    if key not in _voices:
+        _voices[key] = model.learn(ref)
+    return _voices[key]
+
+
+def sing(x: np.ndarray, pitch: np.ndarray, voice: dict, ref: np.ndarray, seed: int) -> np.ndarray:
+    """A part of a song (44.1 kHz mono), sung by the cloned voice on the notes in `pitch`."""
+    def run():
+        y = get("singer").sing(x, pitch, singer_voice(voice, ref), seed)
+        _free()  # a song has many parts, and leftovers add up
+        return y
 
     return on_device(run)
 

@@ -33,5 +33,9 @@ msvc-runtime==14.44.35112; sys_platform == "win32" and python_version < "3.12"
 # --- background music separation ---
 demucs>=4.1
 pyworld-prebuilt==0.3.6.post1
+# --- singing (used by the Seed-VC code, which is fetched separately) ---
+munch==4.0.0
+einops>=0.8
+pyyaml>=6
 # --- tests ---
 pytest>=8

@@ -62,9 +62,21 @@ def signature(x: np.ndarray) -> dict:
 
 
 def build_reference(raw: Path, out: Path) -> float:
+    ref = _reference(raw, SR, MAX_REFERENCE)
+    media.write_wav(out, ref)
+    return len(ref) / SR
+
+
+def singing_reference(voice: dict) -> np.ndarray:
+    """The start of the reference at the full quality of the original recording, for the singing model."""
+    raw = Path(voice["raw_path"])
+    return _reference(raw if raw.exists() else Path(voice["ref_path"]), 44100, 25)
+
+
+def _reference(raw: Path, sr: int, longest: float) -> np.ndarray:
     """Join the spoken parts, best stretch first, because the models weigh the opening seconds most."""
-    x = media.read_audio(raw, filters="highpass=f=70")
-    regions = media.speech_regions(x, min_silence_ms=500)
+    x = media.read_audio(raw, sr=sr, filters="highpass=f=70")
+    regions = media.speech_regions(x, sr, min_silence_ms=500)
 
     def score(i: int) -> float:
         start, spoken, clip = regions[i][0], 0.0, 0.0
@@ -72,17 +84,15 @@ def build_reference(raw: Path, out: Path) -> float:
             if a - start > 12:
                 break
             spoken += min(b, start + 12) - a
-            clip += float(np.mean(np.abs(x[int(a * SR): int(b * SR)]) > 0.985))
+            clip += float(np.mean(np.abs(x[int(a * sr): int(b * sr)]) > 0.985))
         return spoken - 50 * clip
 
     best = max(range(len(regions)), key=score)
-    gap = np.zeros(int(0.2 * SR), dtype=np.float32)
+    gap = np.zeros(int(0.2 * sr), dtype=np.float32)
     parts, total = [], 0.0
     for a, b in regions[best:] + regions[:best]:
-        parts += [media.fade(x[int(a * SR): int(b * SR)]), gap]
+        parts += [media.fade(x[int(a * sr): int(b * sr)], sr=sr), gap]
         total += b - a + 0.2
-        if total >= MAX_REFERENCE:
+        if total >= longest:
             break
-    ref = media.level(np.concatenate(parts)[: int(MAX_REFERENCE * SR)], -22)
-    media.write_wav(out, ref)
-    return len(ref) / SR
+    return media.level(np.concatenate(parts)[: int(longest * sr)], -22)

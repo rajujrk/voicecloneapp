@@ -12,7 +12,7 @@ const QUIET = Array<number>(12).fill(0)
 
 function explain(e: unknown): string {
   const name = (e as Error).name
-  if (name === 'NotFoundError') return 'No microphone was found. Connect one and try again.'
+  if (name === 'NotFoundError') return 'No microphone was found. Connect one, then press the refresh button next to the microphone list.'
   if (name === 'NotReadableError') return 'This microphone is busy or not responding. Close other apps that use it, or choose another one.'
   return 'Kural cannot use the microphone. Allow it in your system privacy settings, then restart Kural.'
 }
@@ -43,6 +43,7 @@ export function useRecorder(active: boolean, max: number, onDone: (file: File) =
   const [mics, setMics] = useState<Mic[]>([])
   const [chosen, setChosen] = useSaved<Mic>('voice.mic', DEFAULT)
   const [listening, setListening] = useState(false)
+  const [searching, setSearching] = useState(false)
   const [recording, setRecording] = useState(false)
   const [seconds, setSeconds] = useState(0)
   const [bands, setBands] = useState(QUIET)
@@ -77,6 +78,7 @@ export function useRecorder(active: boolean, max: number, onDone: (file: File) =
     let stale = false
     ;(async () => {
       setError(null)
+      setSearching(true)
       setSilent(false)
       setBands(QUIET)
       setLevel(0)
@@ -92,7 +94,7 @@ export function useRecorder(active: boolean, max: number, onDone: (file: File) =
           return
         }
       } catch (e) {
-        if (!stale) { setError(explain(e)); listMics().then(setMics) }
+        if (!stale) { setError(explain(e)); setSearching(false); listMics().then(setMics) }
         return
       }
       if (stale) return stream.getTracks().forEach((t) => t.stop())
@@ -108,6 +110,7 @@ export function useRecorder(active: boolean, max: number, onDone: (file: File) =
       const s: Session = { stream, ctx, frame: 0, recorder: null, began: 0, keep: false }
       live.current = s
       setListening(true)
+      setSearching(false)
       listMics().then((m) => { if (!stale) setMics(m) }) // names are only visible once access is granted
       stream.getAudioTracks()[0].onended = () => {
         close()
@@ -143,13 +146,16 @@ export function useRecorder(active: boolean, max: number, onDone: (file: File) =
       }
       s.frame = requestAnimationFrame(tick)
     })()
-    return () => { stale = true; close() }
+    return () => { stale = true; setSearching(false); close() }
   }, [active, chosen.id, attempt, max, close, stop])
 
-  // Keep the list right when something is plugged in or out
+  // Keep the list right when something is plugged in or out, and start listening if there was nothing to listen to
   useEffect(() => {
     if (!active) return
-    const refresh = () => { listMics().then(setMics) }
+    const refresh = () => {
+      listMics().then(setMics)
+      if (!live.current) setAttempt((n) => n + 1)
+    }
     navigator.mediaDevices.addEventListener('devicechange', refresh)
     return () => navigator.mediaDevices.removeEventListener('devicechange', refresh)
   }, [active])
@@ -182,7 +188,7 @@ export function useRecorder(active: boolean, max: number, onDone: (file: File) =
   }
 
   return {
-    mics, mic: chosen.id, listening, recording, seconds, bands, level, silent, error, start, stop, cancel,
+    mics, mic: chosen.id, listening, searching, recording, seconds, bands, level, silent, error, start, stop, cancel,
     chooseMic: (id: string) => { setChosen(mics.find((m) => m.id === id) ?? DEFAULT); setAttempt((n) => n + 1) },
     retry: () => setAttempt((n) => n + 1),
   }

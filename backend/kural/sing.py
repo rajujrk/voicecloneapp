@@ -1,19 +1,18 @@
 """Gives a sung vocal a cloned voice.
 
-The voice model was made for speech: it keeps the words and the timing, but drifts off the notes. So the notes
-are measured in the original vocal and put back into the converted one (WORLD analysis and synthesis).
+A model made for singing (singer.py) sings the words and notes of the original vocal in the cloned voice. The melody
+is first moved by whole octaves into the range of that voice: a voice far above its own range stops sounding like itself.
 """
 from pathlib import Path
 
 import numpy as np
 
-from . import dub, engine, media
-from .config import SR
-
-FRAME = 5.0  # milliseconds between pitch measurements
-
+from . import engine, media, voices
 
 STEREO = 44100
+MAX_PART = 14.0   # seconds sung in one go; with the voice sample it must stay under the 30 the model was trained on
+OVERLAP = 0.03    # seconds over which neighbouring parts are blended
+CONTEXT = 0.3     # seconds the singer hears before and after a part
 
 
 def split(source: Path, folder: Path) -> tuple[Path, Path]:
@@ -43,77 +42,71 @@ def mix(vocals: Path | None, music: Path | None, vocal_level: float, music_level
     return out * (0.98 / peak) if peak > 0.98 else out
 
 
-def regions(x: np.ndarray) -> list[tuple[float, float]]:
-    """Where there is singing. Goes by loudness, because speech detection misses held notes."""
+def parts(x: np.ndarray) -> list[tuple[float, float]]:
+    """Where there is singing, in pieces of at most MAX_PART seconds, cut at the quietest moment.
+
+    Goes by loudness, because speech detection misses held notes.
+    """
     import librosa
-    if np.abs(x).max() < 0.01:
+    if len(x) == 0 or np.abs(x).max() < 0.01:
         return []
-    found = librosa.effects.split(x, top_db=38, frame_length=2048, hop_length=512)
-    return [(max(a / SR - 0.05, 0), min(b / SR + 0.05, len(x) / SR)) for a, b in found if b - a > 0.15 * SR]
+    end, found = len(x) / STEREO, []
+    for a, b in librosa.effects.split(x, top_db=38, frame_length=4096, hop_length=1024) / STEREO:
+        if b - a < 0.15:
+            continue
+        a, b = max(a - 0.05, 0), min(b + 0.05, end)
+        near = found and a - found[-1][1]
+        if found and (near < 0.6 or (near < 2 and b - found[-1][0] <= MAX_PART)):  # longer parts keep the words clearer
+            found[-1][1] = b
+        else:
+            found.append([a, b])
+    loud = librosa.feature.rms(y=x, frame_length=4096, hop_length=441)[0]  # 100 values a second
+    out = []
+    for a, b in found:
+        while b - a > MAX_PART:
+            i, j = int((a + MAX_PART * 0.5) * 100), int((a + MAX_PART) * 100)
+            cut = (i + int(np.argmin(loud[i:j]))) / 100
+            out.append((a, cut))
+            a = cut
+        out.append((a, b))
+    return out
 
 
-def notes(x: np.ndarray) -> np.ndarray:
-    """Pitch in Hz every FRAME ms; 0 where nothing is sung."""
-    import pyworld as pw
-    y = x.astype(np.float64)
-    f0, t = pw.harvest(y, SR, f0_floor=65, f0_ceil=1100, frame_period=FRAME)
-    return pw.stonemask(y, f0, t, SR)
-
-
-def octave(singer: np.ndarray, voice_pitch: float) -> int:
-    """Octaves to move the melody so it suits the cloned voice. Whole octaves stay in tune with the music."""
-    sung = singer[singer > 0]
-    if not len(sung) or voice_pitch <= 0:
+def octave(sung: np.ndarray, spoken: float) -> int:
+    """Octaves to move the melody so it lies in the range of the cloned voice. Whole octaves stay in tune with the music."""
+    sung = sung[sung > 0]
+    if not len(sung) or spoken <= 0:
         return 0
-    # Comfortable singing lies between a little under and about an octave over the speaking pitch.
-    # Move only as far as needed to get there
-    ratio, shift = float(np.median(sung)) / voice_pitch, 0
-    while ratio > 2.3 and shift > -2:
-        ratio, shift = ratio / 2, shift - 1
-    while ratio < 0.8 and shift < 2:
-        ratio, shift = ratio * 2, shift + 1
-    return shift
+    # People sing a little above the pitch they speak at; take the octave that comes nearest to that
+    return int(np.clip(np.round(np.log2(1.15 * spoken / float(np.median(sung)))), -2, 2))
 
 
-def retune(converted: np.ndarray, melody: np.ndarray) -> np.ndarray:
-    """Sing `converted` on the notes of `melody`, keeping its voice colour."""
-    import pyworld as pw
-    y = converted.astype(np.float64)
-    own, t = pw.harvest(y, SR, f0_floor=65, f0_ceil=1100, frame_period=FRAME)
-    own = pw.stonemask(y, own, t, SR)
-    colour = pw.cheaptrick(y, own, t, SR)
-    breath = pw.d4c(y, own, t, SR)
-    n = min(len(own), len(melody))
-    target = np.zeros_like(own)
-    target[:n] = melody[:n]
-    voiced = target > 0
-    # Where the singer holds a note but the converted voice lost it, borrow breathiness from the nearest sung frame
-    good = np.flatnonzero(own > 0)
-    if len(good) and voiced.any():
-        lost = np.flatnonzero(voiced & (own <= 0))
-        breath[lost] = breath[good[np.abs(good[:, None] - lost[None]).argmin(0)]] if len(lost) else breath[lost]
-    out = pw.synthesize(target, colour, breath, SR, frame_period=FRAME).astype(np.float32)
-    return np.pad(out, (0, max(0, len(converted) - len(out))))[: len(converted)]
+def dynamics(new: np.ndarray, original: np.ndarray) -> np.ndarray:
+    """Give `new` the loud and soft moments of `original`."""
+    import librosa
+    a, b = (np.convolve(librosa.feature.rms(y=y, frame_length=4096, hop_length=1024)[0], np.ones(9) / 9, "same") for y in (original, new))
+    gain = np.minimum(a / np.maximum(b, 1e-4), 4)
+    return (new * np.interp(np.arange(len(new)), np.arange(len(gain)) * 1024, gain)).astype(np.float32)
 
 
 def vocal(x: np.ndarray, voice: dict, seed: int, shift: int | None, progress) -> tuple[np.ndarray, int]:
-    """The whole vocal in the cloned voice. Returns it with the octave shift that was used."""
-    parts = dub.pieces(regions(x))
-    if not parts:
+    """The whole vocal in the cloned voice, 44.1 kHz mono. Returns it with the octave shift that was used."""
+    where = parts(x)
+    if not where:
         raise media.MediaError("No singing was found in this song.")
-    melody = notes(x)
+    cut = []
+    for a, b in where:  # with a little of what comes before and after
+        i, j = int(max(a - CONTEXT, 0) * STEREO), int(min(b + CONTEXT, len(x) / STEREO) * STEREO)
+        cut.append((i, x[i:j]))
+    pitches = [engine.singer().notes(y) for _, y in cut]
+    ref = voices.singing_reference(voice)
     if shift is None:
-        shift = octave(melody, voice["signature"]["pitch"])
+        shift = octave(np.concatenate(pitches), engine.singer_voice(voice, ref)["pitch"])
     track = np.zeros_like(x)
-    for i, (a, b) in enumerate(parts):
-        progress(i, len(parts))
-        original = x[int(a * SR): int(b * SR)]
-        new = engine.convert(original, voice, seed + i)[: len(original)]
-        k = int(a * 1000 / FRAME)
-        new = retune(new, melody[k: k + int(len(new) / SR * 1000 / FRAME) + 1] * 2.0 ** shift)
-        loud = media.rms(new)
-        if loud:
-            new = new * min(media.rms(original) / loud, 6)
-        dub._add(track, media.fade(new), a)
-    progress(len(parts), len(parts))
+    for n, ((a, b), (i, y), pitch) in enumerate(zip(where, cut, pitches)):
+        progress(n, len(where))
+        new = dynamics(engine.sing(y, pitch * 2.0 ** shift, voice, ref, seed + n), y)
+        start, stop = max(int((a - OVERLAP / 2) * STEREO), i), min(int((b + OVERLAP / 2) * STEREO), i + len(y))
+        track[start:stop] += media.fade(new[start - i: stop - i], OVERLAP * 1000, STEREO)
+    progress(len(where), len(where))
     return track, shift

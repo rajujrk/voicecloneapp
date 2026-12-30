@@ -4,7 +4,7 @@ from types import SimpleNamespace
 import numpy as np
 import pytest
 
-from kural import download, dub, expressions, hardware, media, sing, stt, synth, tags, tamil
+from kural import download, dub, expressions, hardware, media, sing, singer, stt, synth, tags, tamil
 
 
 def spoken(text, lang="en", limit=260):
@@ -151,17 +151,42 @@ def _tone(hz, seconds=1.0):
     return sum(np.sin(2 * np.pi * hz * k * t) / k for k in range(1, 8)).astype(np.float32) * 0.2
 
 
-def test_singing_is_put_back_on_the_notes():
-    song = np.concatenate([_tone(220), _tone(262)])
-    off = np.concatenate([_tone(240), _tone(240)])  # what the voice model might give: the wrong notes
-    result = sing.notes(sing.retune(off, sing.notes(song)))
-    for a, b, hz in ((30, 170, 220), (230, 370, 262)):
-        assert abs(1200 * np.log2(np.median(result[a:b]) / hz)) < 25
+def _tone_at(hz, seconds, rate=44100):
+    return 0.3 * np.sin(2 * np.pi * hz * np.arange(int(seconds * rate)) / rate).astype(np.float32)
 
 
-@pytest.mark.parametrize("sung,speaks,octaves", [(200, 130, 0), (440, 110, -1), (110, 220, 1), (0, 120, 0)])
-def test_melody_moves_by_whole_octaves(sung, speaks, octaves):
+@pytest.mark.parametrize("sung,speaks,octaves", [(160, 120, 0), (222, 120, -1), (440, 110, -2), (110, 220, 1), (0, 120, 0), (200, 0, 0)])
+def test_melody_moves_into_the_range_of_the_voice(sung, speaks, octaves):
     assert sing.octave(np.array([sung] * 5, dtype=float), speaks) == octaves
+
+
+def test_long_singing_is_cut_at_the_quietest_moment():
+    x = np.concatenate([_tone_at(220, 9), 0.05 * _tone_at(220, 0.4), _tone_at(220, 9), np.zeros(44100 * 3, np.float32), _tone_at(220, 1)])
+    found = sing.parts(x)
+    assert len(found) == 3 and 9 < found[0][1] < 9.4 and found[0][1] == found[1][0]
+    assert all(b - a <= sing.MAX_PART + 0.2 for a, b in found)
+    assert sing.parts(np.zeros(44100, np.float32)) == []
+
+
+def test_sung_parts_join_without_a_seam(monkeypatch):
+    """With a singer that changes nothing, the vocal must come back as it was."""
+    x = _tone_at(220, 30)
+    monkeypatch.setattr(sing.engine, "singer", lambda: SimpleNamespace(notes=lambda y: np.full(len(y) // 441 + 1, 220.0)))
+    monkeypatch.setattr(sing.engine, "singer_voice", lambda v, r: {"pitch": 200.0})
+    monkeypatch.setattr(sing.engine, "sing", lambda y, *a: y)
+    monkeypatch.setattr(sing.voices, "singing_reference", lambda v: None)
+    y, shift = sing.vocal(x, {}, 1, None, lambda *a: None)
+    assert shift == 0 and np.abs(x - y)[4410:-4410].max() < 0.01
+
+
+def test_nonsense_from_a_graphics_chip_is_noticed():
+    tune = np.full(500, 220.0)
+    assert singer.follows(tune, tune * 1.02)
+    assert not singer.follows(tune, np.zeros(500)) and not singer.follows(tune, tune * 1.7)
+
+
+def test_an_8_gb_computer_can_sing():
+    assert hardware.fits("singer", hardware.budget(8))
 
 
 def test_split_parts_make_the_song_again(tmp_path):

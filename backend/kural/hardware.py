@@ -8,7 +8,7 @@ import psutil
 
 SHARE = 0.6
 NEEDS = {  # model: (peak, kept)
-    "nano": (4.0, 2.8), "turbo": (5.4, 3.8), "mtl": (5.3, 4.7), "vc": (2.4, 2.3), "demucs": (1.6, 1.2),
+    "nano": (4.0, 2.8), "turbo": (5.4, 3.8), "mtl": (5.3, 4.7), "vc": (2.4, 2.3), "demucs": (1.6, 1.2), "singer": (4.7, 3.6),
     "sounds": (0.9, 0.5), "tamil": (0.4, 0.3), "encoder": (0.1, 0.1),
     "whisper:small": (1.2, 1.1), "whisper:medium": (3.1, 2.9),
     "whisper:large-v3-turbo": (2.7, 2.6), "whisper:large-v3": (5.0, 4.8),

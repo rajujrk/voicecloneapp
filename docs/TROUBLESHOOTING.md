@@ -11,6 +11,7 @@ The log is `kural.log` in the data folder (Settings shows where). It is replaced
 | "A speech model could not be downloaded" | Check the connection, and that huggingface.co is not blocked. |
 | Kural cannot use the microphone (Mac) | System Settings, Privacy & Security, Microphone: turn it on for Terminal or Electron, then restart Kural. |
 | Kural cannot use the microphone (Windows) | Settings, Privacy & security, Microphone: allow desktop apps. |
+| My microphone is not in the list | Press the round arrow next to the list. For a Bluetooth microphone, first check that it is connected in your system sound settings. |
 | The level bar does not move | Choose another microphone from the list. *System default* follows your system sound settings. On a Mac, a silent bar can also mean that access was refused; see above. |
 | Speech sounds garbled or is only noise | Settings: run the models on *The processor only*. |
 | Speech is slow | Set the English voice to *Fast*. On a PC with an NVIDIA card, install the driver, delete `backend/.venv`, and start Kural again. |
@@ -26,5 +27,6 @@ The log is `kural.log` in the data folder (Settings shows where). It is replaced
 | An agent does not see Kural | Kural must be open, with *Allow agents to connect* turned on. After changing an agent's settings file, quit the agent completely and open it again. |
 | An agent says the key is missing, wrong or deleted | Make a new key on the Agents page and copy the steps again. |
 | Mac: the Claude app cannot start Kural's server | If the project is on an external disk, allow Claude under System Settings, Privacy & Security, Files and Folders. If you moved the project folder, copy the steps again. |
-| The sung vocal sounds rough | Try another take or octave, and turn the vocal down a little in the mix. Songs with one dry lead vocal work best. A voice recorded in a quiet room also helps. |
+| The sung vocal does not sound like me | Leave Pitch on *Automatic*. If you made the take before the singing model was added, sing it again: old takes do not change. |
+| The sung vocal sounds rough | Try another take, and turn the vocal down a little in the mix. Songs with one dry lead vocal work best. A voice recorded in a quiet room also helps. |
 | Some music is left in the vocal, or the other way round | No splitter is perfect. Better recordings, such as WAV or FLAC instead of a low-quality MP3, split more cleanly. |

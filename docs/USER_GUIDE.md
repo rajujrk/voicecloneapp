@@ -13,6 +13,8 @@
 
 The voice is ready at once. A short sample is then made in the background, along with a score for how closely it matches your recording.
 
+Plugged in a microphone and it is not in the list? Press the round arrow next to the list to look again.
+
 Kural remembers the microphone you chose. If it is unplugged next time, the system default is used instead.
 
 **For a closer match**
@@ -91,7 +93,11 @@ Press **Make the first take**, then compare it with the original. Each retake is
 4. Compare the takes with the original. Switching while it plays carries on from the same moment.
 5. Export the whole song, the vocal only, or the music only, as MP3 or WAV. The whole song uses the levels you set.
 
-**Pitch:** *Automatic* moves the melody by whole octaves if that suits the voice better, so it stays in tune with the music. Choose another octave if it sounds strained.
+**Pitch:** *Automatic* moves the melody by whole octaves into the range of your voice, so it stays in tune with the music. This matters most for sounding like you: a deep voice pushed up to the notes of a high singer sounds like someone else. Choose *As in the song* if you prefer the original height.
+
+**Time:** Kural puts quality first here. A whole song takes several minutes with a graphics chip, and hours without one. You can use other apps meanwhile.
+
+**Language:** the singing model follows sounds, not a list of languages, so Tamil and other languages work the same way.
 
 One clear lead singer works best. Harmonies all become the same voice, and strong echo or effects make it rough. If you did not write the song, check that you may use it before you publish the result.
 

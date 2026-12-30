@@ -25,7 +25,8 @@ Electron starts the backend, waits for `/api/health`, then loads the UI from it.
 | `backend/kural/synth.py`, `tags.py`, `tamil.py` | Long text, expression tags, Tamil numbers |
 | `backend/kural/stt.py`, `dub.py`, `voices.py`, `media.py` | Transcription, dubbing, recording checks, ffmpeg |
 | `backend/kural/expressions.py`, `sounds.py` | Finds pauses, sounds, whispering and moods for transcripts |
-| `backend/kural/sing.py` | Splits and mixes songs, and sings in a cloned voice |
+| `backend/kural/sing.py` | Splits and mixes songs, cuts the vocal into parts and joins them again |
+| `backend/kural/singer.py` | The singing model, and the download of its code |
 | `backend/kural/agents.py`, `backend/kural_mcp.py` | API keys and what agents may do; the MCP server and its bridge |
 | `backend/kural/migrations` | Database schema, applied in name order at start |
 | `kural.sh`, `Kural.command`, `Kural.bat`, `scripts/bootstrap.ps1` | Fetch Node.js, then hand over to `start.mjs` |
@@ -40,6 +41,7 @@ Electron starts the backend, waits for `/api/health`, then loads the UI from it.
 | French, German, Italian, Korean, Chinese | Chatterbox Multilingual V3 | MIT |
 | Tamil | MMS-TTS Tamil, then Chatterbox voice conversion | **CC BY-NC 4.0: not for commercial use** |
 | Dubbing, keep the performance | Chatterbox voice conversion | MIT |
+| Singing | Seed-VC, with RMVPE, CAMPPlus, BigVGAN and Whisper Small | **GPL-3.0** (Seed-VC), MIT, Apache 2.0 |
 | Transcription | Whisper large-v3, large-v3-turbo or small, through faster-whisper | MIT |
 | Background separation | HTDemucs | MIT |
 | Laughs, sighs and coughs in recordings | PANNs CNN14 | Apache 2.0 |
@@ -49,7 +51,9 @@ Cloning is zero-shot: the backend cuts the recording down to its cleanest speech
 
 `hardware.py` holds the measured memory need of every model. From the installed memory it picks which models to use when Settings says *Automatic*, and how many can stay loaded together. Before loading one it also checks the memory that is free at that moment. With an NVIDIA card, the card's memory counts too. If the GPU cannot run an operation, the backend switches to the CPU and repeats the step.
 
-Singing uses the same voice conversion, which was made for speech and drifts off the notes. `sing.py` measures the pitch of the original vocal and puts it back with the WORLD vocoder. In tests this took the melody from one to three semitones off to under a tenth of one.
+Singing has its own model, [Seed-VC](https://github.com/Plachtaa/seed-vc), which takes the melody as an input and works at 44.1 kHz. `sing.py` first moves the melody by whole octaves to the one nearest the pitch of the cloned voice. In tests this brought the voice closer than any other setting.
+
+The code of Seed-VC is licensed under GPL-3.0. It is not in this repository: `singer.py` fetches the files it needs from one fixed version, checks their SHA-256 fingerprints and keeps them in the data folder. If you ever distribute Kural together with that code, the GPL applies to the whole.
 
 Chatterbox is installed from one fixed commit, listed in `requirements-engine.txt`, so an update there cannot break Kural. Treat moving to a newer commit as a change to test.
 

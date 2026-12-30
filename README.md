@@ -21,7 +21,7 @@ cd kural
 | Windows 10 or 11, 64-bit | `Kural.bat` | `Kural.bat` |
 | Linux, 64-bit | | `./kural.sh` |
 
-The first start downloads everything Kural needs, then opens the app by itself. It picks speech models that suit your computer's memory. Allow about 20 GB of free space. If it is interrupted, start it again and it continues. After that it opens straight away and works without the internet.
+The first start downloads everything Kural needs, then opens the app by itself. It picks speech models that suit your computer's memory. Allow about 23 GB of free space. If it is interrupted, start it again and it continues. After that it opens straight away and works without the internet.
 
 ## What it does
 

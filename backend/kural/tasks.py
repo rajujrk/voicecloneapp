@@ -177,11 +177,11 @@ def sing_take(job: Job) -> dict:
         raise media.MediaError("Wait until the song has been split.")
     seed, take_id = _new_seed(), str(uuid.uuid4())
     job.progress(0.03, "Listening to the melody")
-    x = media.read_audio(Path(s["vocals_path"]))
+    x = media.read_audio(Path(s["vocals_path"]), sr=sing.STEREO)
     y, shift = sing.vocal(x, voice, seed, p.get("shift"),
                           lambda i, n: job.progress(0.1 + 0.85 * i / n, f"Singing part {min(i + 1, n)} of {n}"))
     path = Path(s["media_path"]).parent / f"take-{take_id}.wav"
-    media.write_wav(path, y)
+    media.write_wav(path, y, sing.STEREO)
     db.query("INSERT INTO song_takes (id, song_id, number, voice_id, voice_name, settings, vocals_path) "
              "SELECT %s, %s, coalesce(max(number), 0) + 1, %s, %s, %s, %s FROM song_takes WHERE song_id = %s",
              take_id, s["id"], voice["id"], voice["name"], {"seed": seed, "shift": shift}, str(path), s["id"])

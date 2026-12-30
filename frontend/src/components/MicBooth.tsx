@@ -1,4 +1,4 @@
-import { Mic, Square } from 'lucide-react'
+import { Mic, RefreshCw, Square } from 'lucide-react'
 import { clock } from '../lib/api'
 import type { Recorder } from '../lib/useRecorder'
 import Kolam, { KolamDots } from './Kolam'
@@ -9,17 +9,22 @@ export default function MicBooth({ rec, min, max, advice }: { rec: Recorder; min
   return (
     <div className="booth-side">
       {rec.listening ? <Kolam signature={signature} size={200} still={false} /> : <KolamDots size={200} />}
-      <label className="field mic">
-        <span>Microphone</span>
-        <select value={rec.mic} disabled={rec.recording || !rec.mics.length} onChange={(e) => rec.chooseMic(e.target.value)}>
+      <div className="field mic">
+        <label htmlFor="mic">Microphone</label>
+        <div className="mic-row">
+        <select id="mic" value={rec.mic} disabled={rec.recording || !rec.mics.length} onChange={(e) => rec.chooseMic(e.target.value)}>
           {rec.mics.map((m) => <option key={m.id} value={m.id}>{m.label}</option>)}
-          {!rec.mics.some((m) => m.id === rec.mic) && <option value={rec.mic}>Looking for microphones</option>}
+          {!rec.mics.some((m) => m.id === rec.mic) && <option value={rec.mic}>{rec.searching ? 'Looking for microphones' : 'No microphone found'}</option>}
         </select>
-      </label>
+        <button className="refresh" disabled={rec.recording} onClick={rec.retry} aria-label="Look for microphones again" title="Look for microphones again">
+          <RefreshCw size={18} className={rec.searching ? 'spin' : undefined} />
+        </button>
+        </div>
+      </div>
       <div className="level" role="meter" aria-label="Microphone level" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(rec.level * 100)}>
         <i style={{ transform: `scaleX(${rec.level})` }} />
       </div>
-      <p role="status">{!rec.listening ? 'The microphone is off.'
+      <p role="status">{rec.searching ? 'Looking for microphones.' : !rec.listening ? 'The microphone is off.'
         : rec.silent ? 'No sound is coming in. Choose another microphone, or check that it is not muted.'
         : rec.level > 0.97 ? 'Too loud. Move back a little.'
         : rec.recording ? 'Recording' : 'Say something. The bar should move with your voice.'}</p>

@@ -139,7 +139,7 @@ function Studio({ id }: { id: string }) {
                 track(await api.post<Job>(`/songs/${id}/takes`, { voice_id: voice, shift: shift === 'auto' ? null : +shift }))
               })}>{song.takes.length ? 'Sing another take' : 'Sing the vocal'}</button>
             </div>
-            <p className="hint">The words, timing and melody stay the same. Whole octaves keep the voice in tune with the music. One clear lead singer works best; choirs and heavy effects do not.</p>
+            <p className="hint">This takes several minutes for a whole song. The words, timing and melody stay the same. Automatic pitch moves the melody into the range of your voice, because far above it a voice stops sounding like itself. One clear lead singer works best.</p>
           </section>
         </>
       )}

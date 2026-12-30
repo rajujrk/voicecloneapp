@@ -3,7 +3,7 @@ import os
 import shutil
 import sys
 
-from . import config, hardware
+from . import config, hardware, singer
 
 os.environ.pop("TQDM_DISABLE", None)  # show progress here
 
@@ -18,6 +18,7 @@ MODELS = {  # name: (what it is for, size in GB, repository, files)
     "tags": ("English tag suggestions", 0.5, "SamLowe/roberta-base-go_emotions", ["*.safetensors", "*.json", "*.txt"]),
     "sounds": ("Laughs, sighs and coughs in recordings", 0.3, "nicofarr/panns_Cnn14", ["*.safetensors", "*.json"]),
     "demucs": ("Background sound separation", 0.1, "adefossez/HTDemucs", None),
+    "singer": ("Singing in a cloned voice", 2.5, None, None),
     "tamil": ("Tamil speech", 0.1, "facebook/mms-tts-tam", ["*.safetensors", "*.json"]),
     "mtl": ("French, German, Italian, Korean and Chinese voice", 3.2, "ResembleAI/chatterbox",
             ["ve.pt", "t3_mtl23ls_v3.safetensors", "s3gen.pt", "grapheme_mtl_merged_expanded_v1.json", "conds.pt", "Cangjie5_TC.json"]),
@@ -28,7 +29,7 @@ MODELS = {  # name: (what it is for, size in GB, repository, files)
 def wanted(room: float, everything: bool) -> list[str]:
     """The models this computer will use when the settings are left on automatic."""
     names = [hardware.english_model(room), hardware.transcription_model(room, "en"), hardware.transcription_model(room, "ta"),
-             "vc", "tags", "sounds", "demucs", "tamil", *(["mtl", "tags-other"] if everything else [])]
+             "vc", "tags", "sounds", "demucs", "singer", "tamil", *(["mtl", "tags-other"] if everything else [])]
     return list(dict.fromkeys(names))
 
 
@@ -44,7 +45,10 @@ def main() -> None:
         print(f"- {label} ({size} GB)", flush=True)
         if shutil.disk_usage(cache).free < (size + 1) * 1e9:
             sys.exit(f"There is not enough free space for this model in {cache}.")
-        snapshot_download(repo, allow_patterns=patterns)
+        if name == "singer":
+            singer.download()  # comes from several places
+        else:
+            snapshot_download(repo, allow_patterns=patterns)
     print("Models are ready.")
 
 

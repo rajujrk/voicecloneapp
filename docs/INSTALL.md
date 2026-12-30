@@ -6,7 +6,7 @@
 |---|---|---|
 | Computer | Mac with Apple silicon and macOS 14, 64-bit Windows 10 (version 1803) or 11, or 64-bit Linux | |
 | Memory | 8 GB | 16 GB or more. Kural picks its models to suit, see below |
-| Free disk space | 20 GB | 30 GB for every language |
+| Free disk space | 23 GB | 30 GB for every language |
 | Graphics | None needed | Apple silicon, or an NVIDIA card with 6 GB or more |
 | Internet | For the first start only | |
 
@@ -22,7 +22,7 @@ Run `Kural.command` (Mac), `Kural.bat` (Windows) or `./kural.sh` (Linux). Before
 | Kural's own Python 3.11 | `.tools/python` | 0.1 GB |
 | Speech engine, PostgreSQL and ffmpeg | `backend/.venv` | 2 to 6 GB |
 | Electron and the window | `frontend/node_modules`, `frontend/dist` | 0.4 GB |
-| Main speech models | `~/.cache/huggingface` | 5 to 10 GB, depending on memory |
+| Main speech models | `~/.cache/huggingface` | 8 to 13 GB, depending on memory |
 
 The models for French, German, Italian, Korean and Chinese *speech*, and any you pick yourself in Settings, are downloaded when you first use them. To get those languages at once, use `--all-models`.
 
